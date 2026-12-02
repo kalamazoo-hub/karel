@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07111f" />
+    <meta name="description" content="Karel Lab: esplora e programma un robot in labirinti 2D e 3D." />
+    <title>Karel Lab</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Karel Lab, torna all'inizio">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+          <span><strong>KAREL</strong><small>LAB</small></span>
+        </a>
+
+        <div class="world-controls">
+          <label for="maze-size">Labirinto</label>
+          <div class="select-wrap">
+            <select id="maze-size" aria-label="Dimensione del labirinto">
+              <option value="5">5 × 5</option>
+              <option value="8" selected>8 × 8</option>
+              <option value="12">12 × 12</option>
+              <option value="16">16 × 16</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary" id="new-maze" type="button">
+            <span aria-hidden="true">↻</span> Nuovo mondo
+          </button>
+        </div>
+
+        <button class="icon-btn" id="help-button" type="button" aria-label="Mostra aiuto">?</button>
+      </header>
+
+      <section class="workspace" aria-label="Simulatore Karel">
+        <div class="stage-card">
+          <div class="stage-toolbar">
+            <div class="view-switch" role="group" aria-label="Seleziona vista">
+              <button class="view-button active" data-view="2d" type="button" aria-pressed="true">
+                <span class="view-icon grid-icon" aria-hidden="true"></span> Mappa 2D
+              </button>
+              <button class="view-button" data-view="3d" type="button" aria-pressed="false">
+                <span class="view-icon cube-icon" aria-hidden="true"></span> Dentro il labirinto
+              </button>
+            </div>
+            <div class="mission-pill"><span></span> Raggiungi l'uscita</div>
+          </div>
+
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="map-canvas" aria-label="Vista dall'alto del labirinto"></canvas>
+            <canvas id="first-person-canvas" class="hidden" aria-label="Vista tridimensionale dal robot"></canvas>
+            <div class="compass" id="compass" aria-label="Direzione corrente">N</div>
+            <div class="view-hint" id="view-hint">Usa i comandi o i tasti freccia</div>
+            <div class="success-card" id="success-card" role="status" aria-live="polite">
+              <span class="success-icon">✓</span>
+              <strong>Missione compiuta!</strong>
+              <small>Karel ha trovato l'uscita.</small>
+              <button id="next-maze" type="button">Genera un altro labirinto</button>
+            </div>
+          </div>
+
+          <div class="statusbar">
+            <div><span class="status-label">POSIZIONE</span><strong id="position-label">1, 1</strong></div>
+            <div><span class="status-label">DIREZIONE</span><strong id="direction-label">EST</strong></div>
+            <div><span class="status-label">PASSI</span><strong id="steps-label">0</strong></div>
+            <button class="reset-button" id="reset-robot" type="button">Riporta Karel all'inizio</button>
+          </div>
+        </div>
+
+        <aside class="control-panel">
+          <div class="panel-heading">
+            <p class="eyebrow">CONTROLLO MANUALE</p>
+            <h1>Guida Karel</h1>
+            <p>Muoviti una casella alla volta e osserva lo stesso mondo da due prospettive.</p>
+          </div>
+
+          <div class="d-pad" aria-label="Comandi di movimento">
+            <button class="move-button forward" data-command="forward" type="button" aria-label="Avanti">
+              <span class="arrow up"></span><small>AVANTI</small>
+            </button>
+            <button class="move-button left" data-command="left" type="button" aria-label="Gira a sinistra">
+              <span class="turn-arrow">↶</span><small>SINISTRA</small>
+            </button>
+            <div class="robot-emblem" aria-hidden="true"><span></span><i></i><i></i></div>
+            <button class="move-button right" data-command="right" type="button" aria-label="Gira a destra">
+              <span class="turn-arrow">↷</span><small>DESTRA</small>
+            </button>
+            <button class="move-button backward" data-command="backward" type="button" aria-label="Indietro">
+              <span class="arrow down"></span><small>INDIETRO</small>
+            </button>
+          </div>
+
+          <div class="keyboard-tip"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>oppure frecce</span></div>
+
+          <div class="divider"></div>
+
+          <section class="program-section" aria-labelledby="program-title">
+            <div class="program-title-row">
+              <div>
+                <p class="eyebrow">PRIMO ALGORITMO</p>
+                <h2 id="program-title">Programma una sequenza</h2>
+              </div>
+              <button class="text-button" id="clear-program" type="button">Svuota</button>
+            </div>
+            <div class="command-palette" role="group" aria-label="Aggiungi istruzione">
+              <button type="button" data-add="forward" title="Aggiungi avanti">↑</button>
+              <button type="button" data-add="left" title="Aggiungi gira a sinistra">↶</button>
+              <button type="button" data-add="right" title="Aggiungi gira a destra">↷</button>
+              <button type="button" data-add="backward" title="Aggiungi indietro">↓</button>
+            </div>
+            <div class="program-list empty" id="program-list">
+              <span id="empty-program">Aggiungi le istruzioni qui sopra</span>
+            </div>
+            <button class="run-button" id="run-program" type="button" disabled>
+              <span class="play-icon" aria-hidden="true"></span> Esegui programma
+            </button>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <dialog id="help-dialog">
+      <button class="dialog-close" id="close-help" type="button" aria-label="Chiudi">×</button>
+      <p class="eyebrow">COME FUNZIONA</p>
+      <h2>Due viste, un solo Karel</h2>
+      <p>La mappa 2D aiuta a ragionare sull'algoritmo. La vista 3D ti mette al posto del robot: posizione, muri e direzione restano sempre sincronizzati.</p>
+      <ul>
+        <li><strong>Avanti / indietro</strong> muovono Karel di una casella, se non c'è un muro.</li>
+        <li><strong>Sinistra / destra</strong> ruotano Karel di 90 gradi.</li>
+        <li>Costruisci una sequenza e premi <strong>Esegui programma</strong> per vederla in azione.</li>
+      </ul>
+      <button class="btn btn-primary" id="start-playing" type="button">Ho capito, iniziamo</button>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
