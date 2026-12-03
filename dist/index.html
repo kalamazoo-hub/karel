@@ -1,140 +1,1457 @@
 <!doctype html>
 <html lang="it">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#07111f" />
-    <meta name="description" content="Karel Lab: esplora e programma un robot in labirinti 2D e 3D." />
-    <title>Karel Lab</title>
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <main class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="Karel Lab, torna all'inizio">
-          <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
-          <span><strong>KAREL</strong><small>LAB</small></span>
-        </a>
-
-        <div class="world-controls">
-          <label for="maze-size">Labirinto</label>
-          <div class="select-wrap">
-            <select id="maze-size" aria-label="Dimensione del labirinto">
-              <option value="5">5 × 5</option>
-              <option value="8" selected>8 × 8</option>
-              <option value="12">12 × 12</option>
-              <option value="16">16 × 16</option>
-            </select>
-          </div>
-          <button class="btn btn-secondary" id="new-maze" type="button">
-            <span aria-hidden="true">↻</span> Nuovo mondo
-          </button>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Karel 3D</title>
+<meta name="description" content="Karel 3D: guida Karel sulla scacchiera e raccogli blip e Zastamon.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a toy for children learning to program
+   IDEA a wooden checkerboard playset on a meadow; Karel follows the user's own green-and-gold robot drawing with a red scarf
+   PICTURE the live 3D board filling the stage, with blips and two original Zastamon creatures to collect
+   COLOUR sky blue world, teal and cream squares, emerald and gold Karel, red scarf, pink/lilac/aqua collectibles
+   TYPE Baloo 2 + Nunito
+   LAYOUT laptop: stage left, control panel right; phone: sticky stage on top, controls below */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ea,#151a2e);--panel:light-dark(#fffdf7,#1c2340);--ink:light-dark(#1b1d3a,#f4f2ff);--soft:light-dark(#5d6080,#b8bad6);--line:light-dark(#efdfc2,#2f3760);--chip:light-dark(#fff0cc,#27304f);--teal:#13a596;--blue:#2f7bff;--orange:#ff7a3d;--pink:#ff3d8b;--sun:#ffc531;--red:#e63946}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 392px;height:100%}
+.stage{position:relative;min-height:0;overflow:hidden;background:linear-gradient(#49b8ff 0%,#9fdcff 55%,#dff4ff 100%)}
+.stage>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;pointer-events:none}
+.hud>*{pointer-events:auto}
+.score{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:10px;background:#fff;color:#1b1d3a;border-radius:18px;padding:6px 16px 8px 12px;box-shadow:0 4px 0 rgba(27,29,58,.18)}
+.score>b{font:800 30px/1 'Baloo 2',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score small{justify-self:start;font-size:14px;font-weight:700;color:#5d6080;line-height:1.15}
+.bag{grid-column:1/-1;display:flex;gap:10px;align-items:center;font-size:14px;font-weight:800;margin-top:2px}
+.bag span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.race{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;font-size:13px;font-weight:700;color:#5d6080}
+.race span{padding:2px 8px;border-radius:999px;background:#f1eff7;white-space:nowrap;font-variant-numeric:tabular-nums}
+.race span.on{background:#1b1d3a;color:#fff}
+.ic{display:inline-block;width:22px;height:22px;flex:none}
+.ic svg{width:100%;height:100%;display:block}
+.cams{display:flex;background:#fff;border-radius:16px;padding:4px;gap:2px;box-shadow:0 4px 0 rgba(27,29,58,.18)}
+.cams button{border:0;background:none;color:#1b1d3a;font-weight:800;font-size:14px;padding:8px 12px;border-radius:12px;cursor:pointer;min-height:38px}
+.cams button.on{background:#1b1d3a;color:#fff}
+.say{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);margin:0;max-width:calc(100% - 24px);width:max-content;background:rgba(27,29,58,.86);color:#fff;font-weight:700;padding:9px 18px;border-radius:999px;text-align:center}
+.say.bad{background:var(--red)}
+.say.good{background:var(--teal)}
+.win{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(27,29,58,.25)}
+.win>div{background:#fff;color:#1b1d3a;border-radius:24px;padding:24px 26px;text-align:center;max-width:360px;box-shadow:0 8px 0 rgba(27,29,58,.25)}
+.win h2{font:800 34px/1.05 'Baloo 2',sans-serif;margin:6px 0 6px;letter-spacing:-.01em}
+.win p{margin:0 0 18px;color:#5d6080}
+.win .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.win .trio{display:flex;justify-content:center;gap:8px}
+.win .trio .ic{width:46px;height:46px}
+.panel{overflow-y:auto;background:var(--panel);border-left:3px solid var(--line);padding:20px max(20px,env(safe-area-inset-right,0px)) 24px 22px;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand svg{width:58px;height:58px;flex:none}
+h1{font:800 38px/1 'Baloo 2',sans-serif;margin:0;letter-spacing:-.02em}
+.brand p{margin:2px 0 0;color:var(--soft);font-size:15px}
+h2.sec{font:800 20px/1.1 'Baloo 2',sans-serif;margin:0 0 10px}
+.phase{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:16px;padding:4px;gap:4px}
+.phase button{border:0;background:none;border-radius:12px;padding:10px;font-weight:800;cursor:pointer;min-height:44px}
+.phase button[aria-selected=true]{background:var(--ink);color:var(--panel)}
+.btn{--c:var(--blue);border:0;border-radius:14px;padding:10px 16px;min-height:46px;color:#fff;background:var(--c);font-weight:800;cursor:pointer;box-shadow:0 5px 0 color-mix(in srgb,var(--c) 62%,#000);transition:transform .08s,box-shadow .08s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 62%,#000)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn:focus-visible,.cams button:focus-visible,.phase button:focus-visible,.tool:focus-visible,.seg button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.btn.ghost{--c:var(--chip);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.c-put{--c:var(--sun);color:#1b1d3a}
+.c-forward{--c:var(--teal)}.c-left,.c-right{--c:var(--blue)}.c-backward{--c:var(--orange)}.c-pick{--c:var(--pink)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:300px;margin:0 auto}
+.pad .btn{aspect-ratio:1.25;flex-direction:column;gap:2px;padding:6px}
+.pad .btn span{font-size:26px;line-height:1}
+.pad .btn i{font:800 13px Nunito,sans-serif;font-style:normal;opacity:.92}
+.compass{display:grid;place-items:center;border-radius:50%;width:82%;justify-self:center;background:var(--chip);border:3px solid var(--line);aspect-ratio:1;align-self:center}
+.compass svg{width:70%;height:70%;transition:transform .25s}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.keys{font-size:14px;color:var(--soft);text-align:center;margin:12px 0 0;line-height:1.9}
+kbd{font:800 12px Nunito,sans-serif;background:var(--chip);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;color:var(--ink)}
+.palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.palette .btn{font:800 24px/1 'Baloo 2',sans-serif;min-height:50px;padding:0;border-radius:12px}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:10px 0 0;font-size:14px;color:var(--soft)}
+.legend b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--c);color:#fff;font-size:12px;margin-right:5px}
+.legend .c-put b{color:#1b1d3a}
+.prog{list-style:none;margin:12px 0 8px;padding:10px;min-height:150px;max-height:320px;overflow-y:auto;background:var(--chip);border-radius:16px;border:3px solid transparent;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;position:relative;cursor:text}
+.prog:focus{outline:none;border-color:var(--blue)}
+.prog li{width:34px;height:34px;display:grid;place-items:center;background:var(--c);color:#fff;border-radius:9px;font:800 19px/1 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 3px 0 color-mix(in srgb,var(--c) 62%,#000)}
+.prog li.c-put{color:#1b1d3a}
+.prog li.caret{background:var(--ink);width:3px;border-radius:2px;margin:0 -1px;cursor:text;opacity:.3;box-shadow:none}
+.prog:focus li.caret{opacity:1;animation:blink 1s steps(1) infinite}
+.prog li.hint{width:auto;height:auto;background:none;color:var(--soft);font:600 14px Nunito,sans-serif;cursor:text;padding:6px;box-shadow:none}
+.prog li.now{outline:3px solid var(--ink);outline-offset:2px}
+.prog li.err{outline:3px solid var(--red);outline-offset:2px;animation:shake .3s}
+.edit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.edit button{border:0;background:var(--chip);border-radius:10px;min-width:44px;height:40px;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 3px 0 var(--line);padding:0 10px}
+.edit span{font-size:13px;color:var(--soft);flex:1 1 100%}
+.runrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.runrow .btn{flex:1}
+.speed{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);margin-top:12px}
+input[type=range]{accent-color:var(--pink);flex:1;height:28px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:2px dashed var(--line)}
+.field:last-of-type{border-bottom:0}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:40px;height:40px;border-radius:12px;border:0;background:var(--chip);font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+.step output{font:800 22px 'Baloo 2',sans-serif;width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--chip);border-radius:14px;padding:4px;gap:4px;margin-top:10px}
+.seg button{border:0;background:none;border-radius:10px;padding:6px 4px;font-weight:800;font-size:14px;cursor:pointer;min-height:40px;display:flex;align-items:center;justify-content:center;gap:4px}
+.seg button.on{background:var(--panel);box-shadow:0 2px 0 var(--line)}
+.seg .ic{width:20px;height:20px}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
+.tool{border:3px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 2px;font-weight:800;font-size:12px;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:70px;text-align:center}
+.tool svg,.tool .ic{width:28px;height:28px}
+.tool.on{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 12%,var(--panel))}
+.lvl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lvl button{border:3px solid var(--line);background:var(--panel);border-radius:16px;padding:8px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;line-height:1.15;min-height:56px}
+.lvl button b{font:800 18px 'Baloo 2',sans-serif}
+.lvl button span{font-size:13px;color:var(--soft);font-weight:700}
+.lvl button.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--panel))}
+.lvl button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.penopts{margin-top:12px;padding:12px;border-radius:14px;background:var(--chip)}
+.penopts .seg{background:var(--panel);margin-top:0;margin-bottom:6px}
+.penopts .field{border-bottom-color:var(--line)}
+.goal{margin:0;font-size:15px;color:var(--soft)}
+.goal b{color:var(--ink)}
+.role{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.chip{font-weight:800;border-radius:999px;padding:3px 12px;background:var(--teal);color:#fff;white-space:nowrap}
+.chip.stu{background:var(--blue)}
+.small{min-height:36px;padding:6px 12px;font-size:14px;margin-left:auto}
+.teach{padding:14px;border-radius:16px;border:3px dashed var(--line)}
+.seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pubstate{margin:10px 0;font-size:14px;color:var(--soft)}
+.pubstate b{color:var(--ink)}
+.rank{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;counter-reset:r}
+.rank li{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:12px;padding:7px 12px;counter-increment:r}
+.rank li::before{content:counter(r);font:800 18px 'Baloo 2',sans-serif;width:1.4em;color:var(--soft)}
+.rank li span{flex:1;font-weight:700;overflow-wrap:anywhere}
+.rank li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rank li.me{outline:3px solid var(--teal)}
+.rank li.note{background:none;padding:4px 0;color:var(--soft);font-size:14px}
+.rank li.note::before{content:none}
+.go{width:100%;margin-top:14px;font-size:18px;min-height:54px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto}
+.stats div{background:var(--chip);border-radius:14px;padding:8px 10px}
+.stats span{display:block;font-size:13px;color:var(--soft);font-weight:700}
+.stats b{font:800 20px/1.1 'Baloo 2',sans-serif;white-space:nowrap}
+.row2{display:flex;gap:10px;flex-wrap:wrap}
+.row2 .btn{flex:1}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes blink{50%{opacity:0}}
+@media (max-width:860px){
+html,body{height:auto}
+.app{grid-template-columns:1fr;height:auto}
+.stage{position:sticky;top:0;z-index:2;height:54svh;min-height:330px}
+.panel{border-left:0;border-top:3px solid var(--line);padding:18px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:32px}
+}
+@media (max-width:520px){
+.cams button{font-size:13px;padding:7px 8px}
+.score>b{font-size:24px}
+.say{font-size:14px;bottom:10px}
+.tool{font-size:11px}
+}
+/* phone: big board, one slim row of buttons, everything else in the ☰ menu drawer */
+.dock,.mbtns,.sheethead,.mcams{display:none}
+html.m,html.m body{height:100%}
+.m body{overflow:hidden}
+.m .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:100%}
+.m .stage{position:relative;top:auto;height:auto;min-height:0}
+.m .cams{display:none}
+.m .hud{top:8px;left:8px;right:8px;gap:6px;flex-wrap:nowrap}
+.m .score{padding:5px 12px 6px 10px;border-radius:14px;column-gap:8px}
+.m .score>b{font-size:22px}
+.m .score small{font-size:12px}
+.m .bag{gap:8px;font-size:12px}
+.m .bag .ic{width:16px;height:16px}
+.m .race{margin-top:3px;font-size:12px;gap:4px}
+.m .race span{padding:1px 7px}
+.m .race span:not(.on){display:none}
+.m .mbtns{display:flex;gap:6px;margin-left:auto}
+.mbtns button{width:44px;height:44px;border:0;border-radius:14px;background:#fff;color:#1b1d3a;box-shadow:0 3px 0 rgba(27,29,58,.18);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.mbtns svg{width:24px;height:24px}
+.m .dock{display:flex;justify-content:center;align-items:center;gap:6px;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:var(--panel);border-top:3px solid var(--line);-webkit-user-select:none;user-select:none}
+.dock .btn{width:52px;height:52px;min-height:0;padding:0;border-radius:14px;flex-direction:column;gap:0;font:800 20px/1 'Baloo 2',sans-serif;touch-action:manipulation;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 62%,#000)}
+.dock .btn i{font:800 11px/1.1 Nunito,sans-serif;font-style:normal}
+.dock .gap{width:10px;flex:none}
+.m .panel button{touch-action:manipulation}
+.m .say{bottom:8px;font-size:13px;padding:7px 14px}
+.m .panel{position:fixed;top:0;bottom:0;right:0;left:auto;width:min(380px,88vw);max-height:none;z-index:30;border-left:3px solid var(--line);border-top:0;border-radius:22px 0 0 22px;box-shadow:-12px 0 30px rgba(0,0,0,.25);transform:translateX(calc(100% + 40px));visibility:hidden;transition:transform .25s ease,visibility .25s;padding:calc(6px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) 16px;gap:14px}
+.m.sheet .panel{transform:none;visibility:visible}
+.m .scrim{position:fixed;inset:0;z-index:25;background:rgba(27,29,58,.35)}
+.m .sheethead{display:flex;position:sticky;top:0;z-index:2;background:var(--panel);align-items:center;padding:10px 0 6px;font:800 22px 'Baloo 2',sans-serif}
+.m .mcams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--chip);border-radius:14px;padding:4px}
+.mcams button{border:0;background:none;border-radius:10px;padding:8px 4px;font-weight:800;font-size:13px;cursor:pointer;min-height:40px}
+.mcams button.on{background:var(--ink);color:var(--panel)}
+.m .panel [data-s~=pad],.m .panel [data-s~=prog]:not([data-s~=menu]),.m .brand{display:none}
+.m.land .hud .score{max-width:60%}
+.m.land .app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
+.m.land .dock{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);grid-template-areas:". fw ." "lt bk rt" "pk . pt";gap:8px;align-content:center;border-top:0;border-left:3px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px 12px}
+.m.land .dock .btn{width:48px;height:48px}
+.m.land .dock .gap{display:none}
+.m.land [data-cmd=forward]{grid-area:fw}.m.land [data-cmd=left]{grid-area:lt}.m.land [data-cmd=backward]{grid-area:bk}.m.land [data-cmd=right]{grid-area:rt}.m.land [data-cmd=pick]{grid-area:pk}.m.land [data-cmd=put]{grid-area:pt}
+@media (prefers-reduced-motion:reduce){.m .panel{transition:none}.compass svg{transition:none}.prog li.err{animation:none}.prog:focus li.caret{animation:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="stage" id="stage" aria-label="Scacchiera 3D di Karel">
+    <div class="hud">
+      <div class="score">
+        <b id="scoreN">0</b><small id="scoreT">raccolti</small>
+        <div class="bag" title="Nello zaino di Karel">
+          <span><i class="ic" data-ic="blip"></i>Blip <b id="bag-blip">0</b></span>
+          <span><i class="ic" data-ic="kira"></i>Kira <b id="bag-kira">0</b></span>
+          <span><i class="ic" data-ic="iky"></i>Iky <b id="bag-iky">0</b></span>
         </div>
-
-        <button class="icon-btn" id="help-button" type="button" aria-label="Mostra aiuto">?</button>
-      </header>
-
-      <section class="workspace" aria-label="Simulatore Karel">
-        <div class="stage-card">
-          <div class="stage-toolbar">
-            <div class="view-switch" role="group" aria-label="Seleziona vista">
-              <button class="view-button active" data-view="2d" type="button" aria-pressed="true">
-                <span class="view-icon grid-icon" aria-hidden="true"></span> Mappa 2D
-              </button>
-              <button class="view-button" data-view="3d" type="button" aria-pressed="false">
-                <span class="view-icon cube-icon" aria-hidden="true"></span> Dentro il labirinto
-              </button>
-            </div>
-            <div class="mission-pill"><span></span> Raggiungi l'uscita</div>
-          </div>
-
-          <div class="canvas-wrap" id="canvas-wrap">
-            <canvas id="map-canvas" aria-label="Vista dall'alto del labirinto"></canvas>
-            <canvas id="first-person-canvas" class="hidden" aria-label="Vista tridimensionale dal robot"></canvas>
-            <div class="compass" id="compass" aria-label="Direzione corrente">N</div>
-            <div class="view-hint" id="view-hint">Usa i comandi o i tasti freccia</div>
-            <div class="success-card" id="success-card" role="status" aria-live="polite">
-              <span class="success-icon">✓</span>
-              <strong>Missione compiuta!</strong>
-              <small>Karel ha trovato l'uscita.</small>
-              <button id="next-maze" type="button">Genera un altro labirinto</button>
-            </div>
-          </div>
-
-          <div class="statusbar">
-            <div><span class="status-label">POSIZIONE</span><strong id="position-label">1, 1</strong></div>
-            <div><span class="status-label">DIREZIONE</span><strong id="direction-label">EST</strong></div>
-            <div><span class="status-label">PASSI</span><strong id="steps-label">0</strong></div>
-            <button class="reset-button" id="reset-robot" type="button">Riporta Karel all'inizio</button>
-          </div>
+        <div class="race" aria-label="Gara">
+          <span data-m="moves">Mosse <b id="m-moves">0</b></span>
+          <span data-m="time">Tempo <b id="m-time">0,0 s</b></span>
+          <span data-m="errors">Errori <b id="m-errors">0</b></span>
         </div>
+      </div>
+      <div class="mbtns">
+        <button type="button" id="camBtn" aria-label="Cambia inquadratura"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button type="button" id="menuBtn" aria-label="Apri il menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div class="cams" role="group" aria-label="Inquadratura">
+        <button type="button" data-cam="orbit">Panoramica</button>
+        <button type="button" data-cam="top">Dall'alto</button>
+        <button type="button" data-cam="fp">Occhi di Karel</button>
+      </div>
+    </div>
+    <p class="say" id="say" role="status" aria-live="polite">Caricamento della scacchiera…</p>
+    <div class="win" id="win" hidden>
+      <div>
+        <div class="trio"><i class="ic" data-ic="kira"></i><i class="ic" data-ic="blip"></i><i class="ic" data-ic="iky"></i></div>
+        <h2 id="winTitle">Tutto raccolto!</h2>
+        <p id="winText"></p>
+        <div class="row">
+          <button class="btn ghost" type="button" id="again">Rigioca</button>
+          <button class="btn c-pick" type="button" id="fresh">Nuova partita</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        <aside class="control-panel">
-          <div class="panel-heading">
-            <p class="eyebrow">CONTROLLO MANUALE</p>
-            <h1>Guida Karel</h1>
-            <p>Muoviti una casella alla volta e osserva lo stesso mondo da due prospettive.</p>
-          </div>
+  <aside class="panel">
+    <div class="sheethead" data-s="menu prog rank"><span id="sheetTitle">Menu</span><button type="button" class="btn ghost small" id="closeMenu">Chiudi</button></div>
+    <div class="mcams" role="group" aria-label="Inquadratura" data-s="menu">
+      <button type="button" data-cam="orbit">Panoramica</button><button type="button" data-cam="top">Dall'alto</button><button type="button" data-cam="fp">Occhi di Karel</button>
+    </div>
+    <header class="brand" data-s="menu">
+      <i class="ic" data-ic="karel" style="width:58px;height:58px"></i>
+      <div><h1>Karel 3D</h1><p>Guida Karel sulla scacchiera e raccogli blip e Zastamon.</p></div>
+    </header>
+    <div class="role" data-s="menu"><span class="chip" id="roleChip">Insegnante</span><span id="roleNote"></span><button type="button" class="btn ghost small" id="previewBtn" hidden>Prova come alunno</button></div>
 
-          <div class="d-pad" aria-label="Comandi di movimento">
-            <button class="move-button forward" data-command="forward" type="button" aria-label="Avanti">
-              <span class="arrow up"></span><small>AVANTI</small>
-            </button>
-            <button class="move-button left" data-command="left" type="button" aria-label="Gira a sinistra">
-              <span class="turn-arrow">↶</span><small>SINISTRA</small>
-            </button>
-            <div class="robot-emblem" aria-hidden="true"><span></span><i></i><i></i></div>
-            <button class="move-button right" data-command="right" type="button" aria-label="Gira a destra">
-              <span class="turn-arrow">↷</span><small>DESTRA</small>
-            </button>
-            <button class="move-button backward" data-command="backward" type="button" aria-label="Indietro">
-              <span class="arrow down"></span><small>INDIETRO</small>
-            </button>
-          </div>
+    <div class="lvl" role="group" aria-label="Livello" data-s="menu">
+      <button type="button" data-level="1"><b>Livello 1</b><span>Raccogli tutto</span></button>
+      <button type="button" data-level="2"><b>Livello 2</b><span>Porta nei recinti</span></button>
+    </div>
+    <p class="goal" id="goal" data-s="menu"></p>
+    <p class="goal" id="raceGoal" data-s="menu rank"></p>
 
-          <div class="keyboard-tip"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>oppure frecce</span></div>
+    <section class="teach" id="teachBox" hidden data-s="menu">
+      <h2 class="sec">Gara di questo livello</h2>
+      <div class="seg seg3" role="group" aria-label="Tipo di gara" style="margin-top:0">
+        <button type="button" data-mode="moves">a) Meno mosse</button>
+        <button type="button" data-mode="time">b) Più veloce</button>
+        <button type="button" data-mode="errors">c) Meno errori</button>
+      </div>
+      <p class="pubstate" id="pubState"></p>
+      <button class="btn c-forward" type="button" id="publishBtn" style="width:100%">Pubblica per gli alunni</button>
+    </section>
 
-          <div class="divider"></div>
+    <div class="phase" role="tablist" aria-label="Fase di gioco" data-s="menu">
+      <button type="button" role="tab" data-phase="setup" id="tabSetup">Prepara il mondo</button>
+      <button type="button" role="tab" data-phase="play" id="tabPlay">Gioca</button>
+    </div>
 
-          <section class="program-section" aria-labelledby="program-title">
-            <div class="program-title-row">
-              <div>
-                <p class="eyebrow">PRIMO ALGORITMO</p>
-                <h2 id="program-title">Programma una sequenza</h2>
-              </div>
-              <button class="text-button" id="clear-program" type="button">Svuota</button>
-            </div>
-            <div class="command-palette" role="group" aria-label="Aggiungi istruzione">
-              <button type="button" data-add="forward" title="Aggiungi avanti">↑</button>
-              <button type="button" data-add="left" title="Aggiungi gira a sinistra">↶</button>
-              <button type="button" data-add="right" title="Aggiungi gira a destra">↷</button>
-              <button type="button" data-add="backward" title="Aggiungi indietro">↓</button>
-            </div>
-            <div class="program-list empty" id="program-list">
-              <span id="empty-program">Aggiungi le istruzioni qui sopra</span>
-            </div>
-            <button class="run-button" id="run-program" type="button" disabled>
-              <span class="play-icon" aria-hidden="true"></span> Esegui programma
-            </button>
-          </section>
-        </aside>
-      </section>
-    </main>
+    <section id="setupBox" hidden data-s="menu">
+      <h2 class="sec">Scacchiera</h2>
+      <div class="field"><span>Colonne</span><div class="step"><button type="button" data-size="w,-1" aria-label="Meno colonne">−</button><output id="wOut">8</output><button type="button" data-size="w,1" aria-label="Più colonne">+</button></div></div>
+      <div class="field"><span>Righe</span><div class="step"><button type="button" data-size="h,-1" aria-label="Meno righe">−</button><output id="hOut">8</output><button type="button" data-size="h,1" aria-label="Più righe">+</button></div></div>
 
-    <dialog id="help-dialog">
-      <button class="dialog-close" id="close-help" type="button" aria-label="Chiudi">×</button>
-      <p class="eyebrow">COME FUNZIONA</p>
-      <h2>Due viste, un solo Karel</h2>
-      <p>La mappa 2D aiuta a ragionare sull'algoritmo. La vista 3D ti mette al posto del robot: posizione, muri e direzione restano sempre sincronizzati.</p>
-      <ul>
-        <li><strong>Avanti / indietro</strong> muovono Karel di una casella, se non c'è un muro.</li>
-        <li><strong>Sinistra / destra</strong> ruotano Karel di 90 gradi.</li>
-        <li>Costruisci una sequenza e premi <strong>Esegui programma</strong> per vederla in azione.</li>
-      </ul>
-      <button class="btn btn-primary" id="start-playing" type="button">Ho capito, iniziamo</button>
-    </dialog>
+      <h2 class="sec" style="margin-top:16px">Distribuisci a caso</h2>
+      <label class="speed" for="rn" style="margin-top:0"><span style="white-space:nowrap">Quanti</span><input id="rn" type="range" min="1" max="30" value="7"><output id="rnOut" style="font-weight:800;color:var(--ink);width:2ch">7</output></label>
+      <div class="seg" role="group" aria-label="Cosa distribuire">
+        <button type="button" data-rt="mix">Misto</button>
+        <button type="button" data-rt="blip"><i class="ic" data-ic="blip"></i>Blip</button>
+        <button type="button" data-rt="kira"><i class="ic" data-ic="kira"></i>Kira</button>
+        <button type="button" data-rt="iky"><i class="ic" data-ic="iky"></i>Iky</button>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <button class="btn c-pick" type="button" id="randomize">Distribuisci</button>
+        <button class="btn ghost" type="button" id="clearItems">Svuota</button>
+      </div>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="app.js"></script>
-  </body>
+      <h2 class="sec" style="margin-top:18px">Tocca la scacchiera per…</h2>
+      <div class="tools" role="group" aria-label="Strumento">
+        <button class="tool" type="button" data-tool="blip"><i class="ic" data-ic="blip"></i>Metti blip</button>
+        <button class="tool" type="button" data-tool="kira"><i class="ic" data-ic="kira"></i>Metti Kira</button>
+        <button class="tool" type="button" data-tool="iky"><i class="ic" data-ic="iky"></i>Metti Iky</button>
+        <button class="tool" type="button" data-tool="pen" data-l2><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="8" width="28" height="24" rx="2" fill="#ffe9a8"/><path d="M6 32V8h28v24H24M16 32H6" fill="none" stroke="#9b6b3d" stroke-width="4" stroke-linecap="round"/></svg>Recinto</button>
+        <button class="tool" type="button" data-tool="door" data-l2><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 32V8h28v24H24M16 32H6" fill="none" stroke="#9b6b3d" stroke-width="4" stroke-linecap="round"/><path d="M20 22v14M14 30l6 6 6-6" fill="none" stroke="#13a596" stroke-width="4" stroke-linecap="round"/></svg>Ingresso</button>
+        <button class="tool" type="button" data-tool="remove"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="#e63946" stroke-width="4"/><path d="M10 30 30 10" stroke="#e63946" stroke-width="4" stroke-linecap="round"/></svg>Togli</button>
+        <button class="tool" type="button" data-tool="karel"><i class="ic" data-ic="karel"></i>Sposta Karel</button>
+      </div>
+      <div class="penopts" id="penOpts" hidden>
+        <div class="seg" role="group" aria-label="Tipo di recinto">
+          <button type="button" data-pt="blip"><i class="ic" data-ic="blip"></i>Blip</button>
+          <button type="button" data-pt="kira"><i class="ic" data-ic="kira"></i>Kira</button>
+          <button type="button" data-pt="iky"><i class="ic" data-ic="iky"></i>Iky</button>
+          <button type="button" data-pt="multi"><i class="ic" data-ic="multi"></i>Tutti</button>
+        </div>
+        <div class="field"><span>Larghezza</span><div class="step"><button type="button" data-pen="w,-1" aria-label="Recinto più stretto">−</button><output id="pwOut">3</output><button type="button" data-pen="w,1" aria-label="Recinto più largo">+</button></div></div>
+        <div class="field"><span>Altezza</span><div class="step"><button type="button" data-pen="h,-1" aria-label="Recinto più basso">−</button><output id="phOut">2</output><button type="button" data-pen="h,1" aria-label="Recinto più alto">+</button></div></div>
+        <button class="btn ghost" type="button" id="randomPens" style="width:100%;margin-top:8px">Recinti a caso</button>
+      </div>
+      <button class="btn c-forward go" type="button" id="startBtn">Inizia la partita ▶</button>
+    </section>
+
+    <section id="playBox">
+      <div data-s="pad">
+      <h2 class="sec">Comandi</h2>
+      <div class="pad" aria-label="Comandi di Karel">
+        <span></span>
+        <button class="btn c-forward" type="button" data-cmd="forward" title="avanti (A o ↑)"><span>↑</span><i>A avanti</i></button>
+        <span></span>
+        <button class="btn c-left" type="button" data-cmd="left" title="gira a sinistra (S o ←)"><span>↺</span><i>S sinistra</i></button>
+        <div class="compass" aria-hidden="true"><svg viewBox="0 0 40 40" id="needle"><path d="M20 4 29 30 20 24 11 30Z" fill="#e63946"/></svg></div>
+        <button class="btn c-right" type="button" data-cmd="right" title="gira a destra (D o →)"><span>↻</span><i>D destra</i></button>
+        <span></span>
+        <button class="btn c-backward" type="button" data-cmd="backward" title="indietro (I o ↓)"><span>↓</span><i>I indietro</i></button>
+        <span></span>
+      </div>
+      <div class="acts">
+        <button class="btn c-pick" type="button" data-cmd="pick" title="raccogli (R)">R raccogli</button>
+        <button class="btn c-put" type="button" data-cmd="put" title="posa (P)">P posa</button>
+      </div>
+      <p class="keys"><kbd>A</kbd> <kbd>I</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>R</kbd> <kbd>P</kbd> oppure le frecce. <kbd>Spazio</kbd> raccoglie, o posa se la casella è vuota.</p>
+      <p class="keys" id="where"></p>
+
+      </div>
+      <div data-s="prog">
+      <h2 class="sec mh" style="margin-top:22px">Programma</h2>
+      <div class="palette" role="group" aria-label="Aggiungi istruzione">
+        <button class="btn c-forward" type="button" data-add="forward" title="avanti" aria-label="Aggiungi avanti">A</button>
+        <button class="btn c-backward" type="button" data-add="backward" title="indietro" aria-label="Aggiungi indietro">I</button>
+        <button class="btn c-left" type="button" data-add="left" title="gira a sinistra" aria-label="Aggiungi gira a sinistra">S</button>
+        <button class="btn c-right" type="button" data-add="right" title="gira a destra" aria-label="Aggiungi gira a destra">D</button>
+        <button class="btn c-pick" type="button" data-add="pick" title="raccogli" aria-label="Aggiungi raccogli">R</button>
+        <button class="btn c-put" type="button" data-add="put" title="posa" aria-label="Aggiungi posa">P</button>
+      </div>
+      <div class="legend">
+        <span class="c-forward"><b>A</b>avanti</span><span class="c-backward"><b>I</b>indietro</span><span class="c-left"><b>S</b>sinistra</span>
+        <span class="c-right"><b>D</b>destra</span><span class="c-pick"><b>R</b>raccogli</span><span class="c-put"><b>P</b>posa</span>
+      </div>
+      <ol class="prog" id="prog" tabindex="0" aria-label="Programma di Karel: scrivi con le lettere, frecce per spostare il cursore, Backspace per cancellare" aria-describedby="editHint"></ol>
+      <div class="edit" role="group" aria-label="Modifica programma">
+        <button type="button" data-ed="left" aria-label="Cursore a sinistra">◀</button>
+        <button type="button" data-ed="right" aria-label="Cursore a destra">▶</button>
+        <button type="button" data-ed="back" aria-label="Cancella il comando prima del cursore">⌫</button>
+        <span id="editHint">Clicca nel programma: scrivi con le lettere A I S D R P, muoviti con le frecce, cancella con Backspace. Invio esegue.</span>
+      </div>
+      <div class="runrow">
+        <button class="btn c-forward" type="button" id="run">▶ Esegui</button>
+        <button class="btn" type="button" id="step">Un passo</button>
+        <button class="btn ghost" type="button" id="clearProg">Svuota</button>
+      </div>
+      <label class="speed" for="speed">Lento<input id="speed" type="range" min="1" max="5" value="3">Veloce</label>
+      </div>
+      <button class="btn ghost go" type="button" id="restart" style="font-size:16px;min-height:46px" data-s="menu prog">↺ Ricomincia questa partita</button>
+    </section>
+
+    <section data-s="rank">
+      <h2 class="sec">Classifica</h2>
+      <p class="goal" id="myBest"></p>
+      <ol class="rank" id="rank"></ol>
+    </section>
+  </aside>
+
+  <div class="dock" aria-label="Comandi di Karel">
+    <button class="btn c-left" type="button" data-cmd="left" aria-label="Gira a sinistra (S)">↺<i>S</i></button>
+    <button class="btn c-forward" type="button" data-cmd="forward" aria-label="Avanti (A)">↑<i>A</i></button>
+    <button class="btn c-backward" type="button" data-cmd="backward" aria-label="Indietro (I)">↓<i>I</i></button>
+    <button class="btn c-right" type="button" data-cmd="right" aria-label="Gira a destra (D)">↻<i>D</i></button>
+    <span class="gap"></span>
+    <button class="btn c-pick" type="button" data-cmd="pick" aria-label="Raccogli (R)">R<i>prendi</i></button>
+    <button class="btn c-put" type="button" data-cmd="put" aria-label="Posa (P)">P<i>posa</i></button>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+</main>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const say = (t, tone) => { const el = $('#say'); el.textContent = t; el.className = 'say ' + (tone || ''); };
+
+/* 2D icons for HUD and panel */
+const ICONS = {
+  blip: '<svg viewBox="0 0 40 40"><path d="M20 3 33 20 20 37 7 20Z" fill="#ff3d8b"/><path d="M20 3 33 20H7Z" fill="#ff7fb2"/><path d="M20 3 26 20H14Z" fill="#ffc2da"/></svg>',
+  kira: '<svg viewBox="0 0 40 40"><path d="M8 3 17 16 9 20Z" fill="#a77bff"/><path d="M32 3 31 20 23 16Z" fill="#a77bff"/><path d="M10 8 14 16 10 17Z" fill="#ffb3d1"/><path d="M30 8 30 17 26 16Z" fill="#ffb3d1"/><circle cx="20" cy="25" r="13" fill="#b48cff"/><ellipse cx="20" cy="30" rx="7.5" ry="6" fill="#fff3e0"/><path d="m20 9 1.6 3.4 3.7.4-2.8 2.5.8 3.7-3.3-1.9-3.3 1.9.8-3.7-2.8-2.5 3.7-.4Z" fill="#ffd23f"/><ellipse cx="15" cy="24" rx="2.2" ry="3" fill="#1b1d3a"/><ellipse cx="25" cy="24" rx="2.2" ry="3" fill="#1b1d3a"/><circle cx="15.7" cy="23" r=".9" fill="#fff"/><circle cx="25.7" cy="23" r=".9" fill="#fff"/></svg>',
+  iky: '<svg viewBox="0 0 40 40"><path d="M9 21 2 16M8 26H1M9 31l-7 4M31 21l7-5M32 26h7M31 31l7 4" stroke="#ff7aa8" stroke-width="3.2" stroke-linecap="round"/><path d="M20 3c7 9 12 15 12 23a12 12 0 0 1-24 0c0-8 5-14 12-23Z" fill="#3ec9f0"/><ellipse cx="20" cy="31" rx="7" ry="5" fill="#bff1ff"/><ellipse cx="15.5" cy="25" rx="2.2" ry="3" fill="#1b1d3a"/><ellipse cx="24.5" cy="25" rx="2.2" ry="3" fill="#1b1d3a"/><circle cx="16.2" cy="24" r=".9" fill="#fff"/><circle cx="25.2" cy="24" r=".9" fill="#fff"/><path d="M17.5 30q2.5 2.4 5 0" fill="none" stroke="#1b1d3a" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  multi: '<svg viewBox="0 0 40 40"><path d="M20 4 26 14 20 24 14 14Z" fill="#ff3d8b"/><circle cx="11" cy="28" r="8" fill="#b48cff"/><path d="M29 16c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12Z" fill="#3ec9f0"/></svg>',
+  karel: '<svg viewBox="0 0 40 40"><path d="M13 10 18 1 22 9Z" fill="#ffc52e"/><path d="M20 9 30 2 27 11Z" fill="#1f9d4c"/><circle cx="20" cy="20" r="12" fill="#1f9d4c"/><ellipse cx="20" cy="23" rx="9" ry="10" fill="#ffd84d"/><path d="M10 18q5-10 20-4l-4 4-3-3-3 4-3-3-3 3Z" fill="#ffc52e"/><circle cx="7" cy="22" r="4.5" fill="#ffc52e"/><circle cx="7" cy="22" r="2.4" fill="#ef4423"/><circle cx="33" cy="22" r="4.5" fill="#ffc52e"/><circle cx="33" cy="22" r="2.4" fill="#ef4423"/><ellipse cx="16.5" cy="23" rx="2" ry="2.8" fill="#e08a00"/><ellipse cx="23.5" cy="23" rx="2" ry="2.8" fill="#e08a00"/><path d="M16.5 28q3.5 5 7 0Z" fill="#8a1c2b"/><path d="M8 34q12 5 24 0l1 6H7Z" fill="#e63946"/></svg>'
+};
+$$('[data-ic]').forEach(el => { el.innerHTML = ICONS[el.dataset.ic]; });
+
+if (!window.THREE) { say('Impossibile caricare la grafica 3D.', 'bad'); return; }
+
+const DIRS = [{n:'Est',dx:1,dy:0},{n:'Nord',dx:0,dy:1},{n:'Ovest',dx:-1,dy:0},{n:'Sud',dx:0,dy:-1}];
+const YAW = [Math.PI/2, Math.PI, -Math.PI/2, 0];
+const CMDS = {forward:{l:'A',w:'avanti'},backward:{l:'I',w:'indietro'},left:{l:'S',w:'gira a sinistra'},right:{l:'D',w:'gira a destra'},pick:{l:'R',w:'raccogli'},put:{l:'P',w:'posa'}};
+const LETTER = {a:'forward',i:'backward',s:'left',d:'right',r:'pick',p:'put'};
+const KINDS = ['blip', 'kira', 'iky'];
+const NAME = {blip:'blip', kira:'Kira', iky:'Iky'};
+const PEN = {blip:{c:0xff3d8b, css:'#ff3d8b', t:'Solo blip'}, kira:{c:0xb48cff, css:'#9b6bff', t:'Solo Kira'}, iky:{c:0x3ec9f0, css:'#18b4e0', t:'Solo Iky'}, multi:{c:0xffc531, css:'#e0a400', t:'Tutti'}};
+const MODES = {moves:'meno mosse', time:'più veloce', errors:'meno errori'};
+const fmtTime = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+function fmt(mode, v) { return mode === 'time' ? fmtTime(v) : mode === 'moves' ? `${v} ${v === 1 ? 'mossa' : 'mosse'}` : `${v} ${v === 1 ? 'errore' : 'errori'}`; }
+const SPEED = [900, 640, 460, 320, 200];
+const S = {modes:{1:'moves',2:'moves'},stamps:{1:null,2:null},moves:0,errors:0,t0:null,elapsed:0,level:1,pens:[],penType:'kira',penW:3,penH:2,W:8,H:8,items:{},robot:{x:0,y:0,d:0},bag:[],total:0,steps:0,phase:'play',program:[],cam:'orbit',init:null,tool:'blip',rn:7,rt:'mix',speed:3,pc:0,cur:0,won:false};
+let busy = false, running = false, stopReq = false;
+const key = (x, y) => x + ',' + y;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const clone = o => JSON.parse(JSON.stringify(o));
+const onBoard = () => Object.values(S.items).reduce((a, b) => a + b.length, 0);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function countKinds(list) { const c = {blip:0, kira:0, iky:0}; list.forEach(t => { c[t]++; }); return c; }
+function describe(c) {
+  const parts = KINDS.filter(k => c[k]).map(k => `${c[k]} ${NAME[k]}`);
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : (parts[0] || 'niente');
+}
+
+/* ---------- scene ---------- */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const cv = renderer.domElement;
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdff4ff, 38, 95);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 200);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6aa84f, 0.45));
+scene.add(new THREE.AmbientLight(0xffffff, 0.14));
+const sun = new THREE.DirectionalLight(0xfff3dd, 0.85);
+sun.position.set(7, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshLambertMaterial({color:0x8ed46b}));
+ground.rotation.x = -Math.PI/2; ground.position.y = -0.4; ground.receiveShadow = true; scene.add(ground);
+
+const trunkM = new THREE.MeshLambertMaterial({color:0x9a5b34});
+const leafCols = [0x3fbf5f, 0x2fa86a, 0xff8fb8, 0xffb03a, 0x5bd17a];
+for (let i = 0; i < 36; i++) {
+  const a = rnd() * Math.PI * 2, r = 13 + rnd() * 20, s = 0.8 + rnd() * 1.2, g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.12*s, 0.16*s, 0.8*s, 8), trunkM); t.position.y = 0.4*s;
+  const cone = i % 3 !== 0;
+  const l = new THREE.Mesh(cone ? new THREE.ConeGeometry(0.7*s, 1.6*s, 9) : new THREE.SphereGeometry(0.75*s, 12, 10), new THREE.MeshStandardMaterial({color:leafCols[i % 5], roughness:.8, flatShading:true}));
+  l.position.y = (cone ? 1.5 : 1.35) * s; t.castShadow = l.castShadow = true;
+  g.add(t, l); g.position.set(Math.cos(a)*r, -0.4, Math.sin(a)*r); scene.add(g);
+}
+
+/* ---------- board ---------- */
+const board = new THREE.Group(); scene.add(board);
+const tileGeo = new THREE.BoxGeometry(1, 0.1, 1);
+const tileM = [new THREE.MeshStandardMaterial({color:0x13a596, roughness:.6}), new THREE.MeshStandardMaterial({color:0xfff2d2, roughness:.7})];
+const woodM = new THREE.MeshStandardMaterial({color:0xc4793e, roughness:.8});
+const bumpM = new THREE.MeshStandardMaterial({color:0xffc531, roughness:.5});
+const tile2Geo = new THREE.BoxGeometry(0.93, 0.1, 0.93);
+const tile2M = [new THREE.MeshStandardMaterial({color:0xf2dca8, roughness:.8}), new THREE.MeshStandardMaterial({color:0xfaf0d6, roughness:.8})];
+const groutM = new THREE.MeshStandardMaterial({color:0x7c6247, roughness:.9}), stoneM = new THREE.MeshStandardMaterial({color:0xa79e8f, roughness:.9});
+const hedgeM = new THREE.MeshStandardMaterial({color:0x3f9e4d, roughness:.9}), pegGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.03, 8), pegM = new THREE.MeshStandardMaterial({color:0x5a4330});
+let tiles = [];
+const cellPos = (x, y) => ({x: x - (S.W-1)/2, z: (S.H-1)/2 - y});
+
+function label(t) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.font = '800 40px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 8; g.strokeStyle = '#1b1d3a'; g.strokeText(t, 32, 34); g.fillStyle = '#fff'; g.fillText(t, 32, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), depthWrite:false}));
+  s.scale.set(0.42, 0.42, 1); return s;
+}
+function buildBoard() {
+  while (board.children.length) {
+    const o = board.children.pop();
+    if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); }
+    else if (o.geometry !== tileGeo && o.geometry !== tile2Geo && o.geometry !== pegGeo) o.geometry.dispose();
+  }
+  tiles = [];
+  const {W, H} = S;
+  const mk = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; board.add(m); return m; };
+  const L2 = S.level === 2;
+  mk(new THREE.BoxGeometry(W + 0.9, 0.4, H + 0.9), L2 ? stoneM : woodM, 0, -0.2, 0);
+  if (L2) mk(new THREE.BoxGeometry(W, 0.06, H), groutM, 0, 0.0, 0).castShadow = false;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = cellPos(x, y), t = mk(L2 ? tile2Geo : tileGeo, (L2 ? tile2M : tileM)[(x + y) % 2], p.x, 0, p.z);
+    t.castShadow = false; t.userData.cell = {x, y}; tiles.push(t);
+  }
+  const bx = W/2 + 0.3, bz = H/2 + 0.3, bm = L2 ? hedgeM : bumpM, bh = L2 ? 0.34 : 0.22;
+  mk(new THREE.BoxGeometry(W + 0.9, bh, 0.3), bm, 0, bh/2 - 0.01, bz);
+  mk(new THREE.BoxGeometry(W + 0.9, bh, 0.3), bm, 0, bh/2 - 0.01, -bz);
+  mk(new THREE.BoxGeometry(0.3, bh, H + 0.3), bm, bx, bh/2 - 0.01, 0);
+  mk(new THREE.BoxGeometry(0.3, bh, H + 0.3), bm, -bx, bh/2 - 0.01, 0);
+  if (L2) {
+    const pegs = new THREE.InstancedMesh(pegGeo, pegM, (W + 1) * (H + 1)), mm = new THREE.Matrix4(); let n = 0;
+    for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) { mm.makeTranslation(x - W/2, 0.06, H/2 - y); pegs.setMatrixAt(n++, mm); }
+    pegs.userData.own = true; board.add(pegs);
+  }
+  for (let x = 0; x < W; x++) { const l = label(String(x + 1)); l.position.set(cellPos(x, 0).x, 0.34, bz + 0.45); board.add(l); }
+  for (let y = 0; y < H; y++) { const l = label(String(y + 1)); l.position.set(-bx - 0.45, 0.34, cellPos(0, y).z); board.add(l); }
+  const r = Math.max(W, H)/2 + 2.5;
+  Object.assign(sun.shadow.camera, {left:-r, right:r, top:r, bottom:-r, near:1, far:45});
+  sun.shadow.camera.updateProjectionMatrix();
+}
+
+/* ---------- shared modelling helpers ---------- */
+const Mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.55, metalness:0}, o || {}));
+const part = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+const SPH = (r, w, h) => new THREE.SphereGeometry(r, w || 16, h || 12);
+const inkM = Mat(0x1b1d3a, {roughness:.3}), whiteM = Mat(0xffffff, {roughness:.2}), blushM = Mat(0xff8fa3, {transparent:true, opacity:.75});
+function cuteFace(g, y, z, spread, eyeR) {
+  [-1, 1].forEach(s => {
+    part(SPH(eyeR), inkM, spread*s, y, z, g).scale.set(.8, 1.15, .6);
+    part(SPH(eyeR*0.34, 8, 6), whiteM, spread*s + eyeR*0.25, y + eyeR*0.4, z + eyeR*0.45, g);
+    part(SPH(eyeR*0.8, 10, 8), blushM, (spread + eyeR*1.3)*s, y - eyeR*1.3, z - 0.01, g).scale.set(1, .55, .4);
+  });
+  const m = part(new THREE.TorusGeometry(eyeR*0.7, eyeR*0.18, 6, 12, Math.PI), inkM, 0, y - eyeR*1.6, z + 0.005, g); m.rotation.z = Math.PI;
+}
+
+/* ---------- collectibles: blip and the two Zastamon, Kira and Iky ---------- */
+const itemG = new THREE.Group(); scene.add(itemG);
+const gemGeo = new THREE.OctahedronGeometry(0.21, 0);
+const gemM = Mat(0xff3d8b, {emissive:0xd0105f, emissiveIntensity:.45, roughness:.25, metalness:.15, flatShading:true});
+const glowGeo = new THREE.CircleGeometry(0.36, 28);
+const glowM = {blip:0xff3d8b, kira:0xb48cff, iky:0x3ec9f0};
+for (const k in glowM) glowM[k] = new THREE.MeshBasicMaterial({color:glowM[k], transparent:true, opacity:.3, depthWrite:false});
+const kiraM = Mat(0xb48cff), kiraDark = Mat(0x9670ea), creamM = Mat(0xfff3e0), pinkM = Mat(0xffb3d1), starM = Mat(0xffd23f, {emissive:0xffa000, emissiveIntensity:.5});
+const ikyM = Mat(0x3ec9f0, {roughness:.3}), ikyLight = Mat(0xbff1ff, {roughness:.3}), frillM = Mat(0xff7aa8), finM = Mat(0x22a6d6, {roughness:.3});
+const starShape = new THREE.Shape();
+for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.022 : 0.052, a = i / 10 * Math.PI * 2 + Math.PI/2; if (i) starShape.lineTo(Math.cos(a)*r, Math.sin(a)*r); else starShape.moveTo(Math.cos(a)*r, Math.sin(a)*r); }
+const starGeo = new THREE.ExtrudeGeometry(starShape, {depth:0.018, bevelEnabled:false});
+const dropPts = [];
+for (let i = 16; i >= 0; i--) { const a = i / 16 * Math.PI; dropPts.push(new THREE.Vector2(0.16 * Math.sin(a) * Math.sin(a/2) ** 1.4, 0.19 * Math.cos(a))); }
+const dropGeo = new THREE.LatheGeometry(dropPts, 24);
+
+function makeItem(kind) {
+  const g = new THREE.Group(); g.userData.kind = kind;
+  if (kind === 'blip') {
+    g.userData.gem = part(gemGeo, gemM, 0, 0.36, 0, g);
+  } else if (kind === 'kira') {
+    part(SPH(0.15, 20, 16), kiraM, 0, 0.2, 0, g).scale.set(1, .95, .95);
+    part(SPH(0.1), creamM, 0, 0.17, 0.075, g).scale.set(1, 1, .55);
+    [-1, 1].forEach(s => {
+      const ear = part(new THREE.ConeGeometry(0.055, 0.24, 10), kiraM, 0.085*s, 0.38, -0.01, g); ear.rotation.z = -0.38*s;
+      const inn = part(new THREE.ConeGeometry(0.03, 0.15, 8), pinkM, 0.088*s, 0.37, 0.022, g); inn.rotation.z = -0.38*s;
+      part(SPH(0.045, 10, 8), kiraDark, 0.075*s, 0.07, 0.05, g).scale.set(1, .6, 1.3);
+      part(SPH(0.035, 10, 8), kiraM, 0.13*s, 0.16, 0.07, g);
+    });
+    const st = part(starGeo, starM, 0, 0.29, 0.115, g); st.rotation.x = -0.35;
+    const tail = part(new THREE.TorusGeometry(0.055, 0.02, 8, 14, Math.PI * 1.5), kiraM, 0, 0.16, -0.16, g); tail.rotation.y = Math.PI/2;
+    cuteFace(g, 0.22, 0.128, 0.055, 0.032);
+  } else {
+    const body = part(dropGeo, ikyM, 0, 0.245, 0, g); body.rotation.x = -0.18;
+    part(SPH(0.1), ikyLight, 0, 0.17, 0.08, g).scale.set(1, .8, .55);
+    [-1, 1].forEach(s => {
+      [-1, 0, 1].forEach(j => {
+        const f = part(new THREE.ConeGeometry(0.024, 0.12, 6), frillM, 0.165*s, 0.25 + j*0.045, -0.02, g);
+        f.rotation.z = -s * (Math.PI/2 + j * 0.45);
+      });
+      part(SPH(0.04, 10, 8), finM, 0.08*s, 0.075, 0.04, g).scale.set(1, .6, 1.3);
+    });
+    const fin = part(new THREE.ConeGeometry(0.07, 0.16, 4), finM, 0, 0.12, -0.17, g); fin.rotation.x = -1.2; fin.scale.set(.35, 1, 1);
+    cuteFace(g, 0.24, 0.14, 0.055, 0.032);
+  }
+  return g;
+}
+let clusters = {};
+function renderItems() {
+  while (itemG.children.length) itemG.remove(itemG.children[0]);
+  clusters = {};
+  for (const id in S.items) {
+    const arr = S.items[id], n = arr.length, [x, y] = id.split(',').map(Number), p = cellPos(x, y), g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    const glow = new THREE.Mesh(glowGeo, glowM[arr[n - 1]]); glow.rotation.x = -Math.PI/2; glow.position.y = 0.056; g.add(glow);
+    g.userData.items = [];
+    arr.forEach((kind, i) => {
+      const m = makeItem(kind), a = i / n * Math.PI * 2 + 0.4, r = n > 1 ? 0.22 : 0, sc = n > 1 ? 0.78 : 1;
+      m.position.set(Math.cos(a)*r, 0, Math.sin(a)*r); m.scale.setScalar(sc);
+      Object.assign(m.userData, {ph:rnd() * 6, ry:(rnd() - .5) * 0.8, s:sc});
+      m.rotation.y = m.userData.ry;
+      g.add(m); g.userData.items.push(m);
+    });
+    itemG.add(g); clusters[id] = g;
+  }
+}
+
+/* ---------- Karel, built from the user's drawing: emerald and gold robot with a red scarf ---------- */
+const robot = new THREE.Group(); scene.add(robot);
+const gold = Mat(0xffc52e, {metalness:.35, roughness:.32}), green = Mat(0x1f9d4c, {metalness:.2, roughness:.35}), joint = Mat(0x2a2d3a, {roughness:.5}),
+      faceM = Mat(0xffd84d, {roughness:.5}), scarfM = Mat(0xe63946, {roughness:.8, side:THREE.DoubleSide}), earM = Mat(0xef4423, {roughness:.4}),
+      leather = Mat(0x9b6b3d, {roughness:.85}), soleM = Mat(0x8c8577, {roughness:.9}), amber = Mat(0xe08a00, {roughness:.2}), mouthM = Mat(0x8a1c2b), tongueM = Mat(0xff7f8f);
+const gemCore = Mat(0xff3b2f, {emissive:0xff2a00, emissiveIntensity:.4, roughness:.2});
+const K = {};
+K.root = new THREE.Group(); robot.add(K.root);
+K.pelvis = new THREE.Group(); K.pelvis.position.y = 0.47; K.root.add(K.pelvis);
+K.legs = [-1, 1].map(s => {
+  const hip = new THREE.Group(); hip.position.set(0.085*s, 0, 0); K.pelvis.add(hip);
+  part(SPH(0.058, 12, 10), joint, 0, 0, 0, hip);
+  part(new THREE.CylinderGeometry(0.068, 0.058, 0.16, 14), gold, 0, -0.09, 0, hip);
+  const knee = new THREE.Group(); knee.position.y = -0.18; hip.add(knee);
+  part(SPH(0.046, 10, 8), joint, 0, 0, 0, knee);
+  part(new THREE.CylinderGeometry(0.056, 0.07, 0.15, 14), green, 0, -0.09, 0, knee);
+  part(new THREE.BoxGeometry(0.12, 0.07, 0.19), green, 0, -0.195, 0.035, knee);
+  part(new THREE.BoxGeometry(0.125, 0.025, 0.2), soleM, 0, -0.235, 0.035, knee);
+  return {hip, knee, s};
+});
+K.torso = new THREE.Group(); K.pelvis.add(K.torso);
+part(new THREE.CylinderGeometry(0.125, 0.115, 0.1, 16), gold, 0, 0.02, 0, K.torso);
+part(new THREE.TorusGeometry(0.124, 0.022, 8, 22), leather, 0, 0.07, 0, K.torso).rotation.x = Math.PI/2;
+part(new THREE.BoxGeometry(0.08, 0.09, 0.055), leather, 0.115, 0.02, 0.085, K.torso).rotation.y = 0.7;
+part(new THREE.CylinderGeometry(0.085, 0.085, 0.08, 14), joint, 0, 0.12, 0, K.torso);
+part(new THREE.CylinderGeometry(0.155, 0.115, 0.2, 18), green, 0, 0.26, 0, K.torso);
+part(new THREE.TorusGeometry(0.128, 0.024, 8, 22), gold, 0, 0.175, 0, K.torso).rotation.x = Math.PI/2;
+part(new THREE.CylinderGeometry(0.042, 0.042, 0.02, 18), gemCore, 0, 0.27, 0.15, K.torso).rotation.x = Math.PI/2;
+part(new THREE.TorusGeometry(0.044, 0.011, 6, 18), gold, 0, 0.27, 0.152, K.torso);
+part(new THREE.CylinderGeometry(0.05, 0.06, 0.06, 12), joint, 0, 0.38, 0, K.torso);
+part(new THREE.TorusGeometry(0.1, 0.042, 8, 20), scarfM, 0, 0.38, 0, K.torso).rotation.x = Math.PI/2;
+K.arms = [-1, 1].map(s => {
+  const sh = new THREE.Group(); sh.position.set(0.205*s, 0.31, 0); K.torso.add(sh);
+  part(SPH(0.07, 14, 10), gold, 0, 0, 0, sh);
+  part(new THREE.CylinderGeometry(0.05, 0.045, 0.13, 12), gold, 0, -0.09, 0, sh);
+  const el = new THREE.Group(); el.position.y = -0.17; sh.add(el);
+  part(SPH(0.042, 10, 8), joint, 0, 0, 0, el);
+  part(new THREE.CylinderGeometry(0.05, 0.056, 0.13, 12), green, 0, -0.08, 0, el);
+  part(SPH(0.056, 12, 10), green, 0, -0.17, 0.005, el);
+  return {sh, el, s};
+});
+K.scarf = [];
+{
+  let p = new THREE.Group(); p.position.set(0.04, 0.39, -0.11); K.torso.add(p);
+  for (let i = 0; i < 6; i++) {
+    const g = new THREE.Group(); g.position.z = i ? -0.085 : 0; p.add(g);
+    part(new THREE.BoxGeometry(0.1 - i * 0.007, 0.012, 0.09), scarfM, 0, 0, -0.045, g);
+    K.scarf.push(g); p = g;
+  }
+}
+K.head = new THREE.Group(); K.head.position.y = 0.53; K.torso.add(K.head);
+part(SPH(0.165, 24, 18), faceM, 0, 0, 0, K.head).scale.set(1, 1.02, .95);
+part(new THREE.SphereGeometry(0.178, 24, 16, 0, Math.PI*2, 0, Math.PI*0.5), green, 0, 0.02, -0.02, K.head).rotation.x = -0.95;
+[[0, 0.15, 0.07, 1.4, 0, 1, .2], [-0.07, 0.14, 0.08, 1.5, 0.45, 1, .16], [0.07, 0.14, 0.08, 1.5, -0.45, 1, .16],
+ [0.03, 0.2, -0.02, -0.35, -0.35, 0, .24], [-0.06, 0.18, -0.06, -0.75, 0.35, 1, .2], [0.08, 0.16, -0.08, -0.9, -0.6, 0, .18]]
+  .forEach(([x, y, z, rx, rz, isGold, h]) => { const m = part(new THREE.ConeGeometry(0.045, h, 6), isGold ? gold : green, x, y, z, K.head); m.rotation.set(rx, 0, rz); });
+[-1, 1].forEach(s => {
+  part(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 22), gold, 0.168*s, -0.01, 0, K.head).rotation.z = Math.PI/2;
+  part(new THREE.CylinderGeometry(0.053, 0.053, 0.012, 22), earM, 0.196*s, -0.01, 0, K.head).rotation.z = Math.PI/2;
+  part(new THREE.CylinderGeometry(0.016, 0.016, 0.016, 10), gold, 0.2*s, -0.01, 0, K.head).rotation.z = Math.PI/2;
+  part(SPH(0.028, 10, 8), blushM, 0.1*s, -0.045, 0.13, K.head).scale.set(1, .55, .4);
+});
+K.eyes = [-1, 1].map(s => {
+  const e = new THREE.Group(); e.position.set(0.062*s, -0.008, 0.142); K.head.add(e);
+  part(SPH(0.046, 14, 12), whiteM, 0, 0, 0, e).scale.set(.85, 1.25, .55);
+  part(SPH(0.034, 14, 12), amber, 0, -0.006, 0.012, e).scale.set(.85, 1.2, .55);
+  part(SPH(0.018, 10, 8), inkM, 0, -0.008, 0.026, e).scale.set(.9, 1.2, .5);
+  part(SPH(0.01, 8, 6), whiteM, 0.01, 0.012, 0.032, e);
+  return e;
+});
+part(new THREE.CircleGeometry(0.045, 18, Math.PI, Math.PI), mouthM, 0, -0.065, 0.152, K.head).rotation.x = -0.25;
+part(new THREE.CircleGeometry(0.022, 12, Math.PI, Math.PI), tongueM, 0, -0.088, 0.157, K.head).rotation.x = -0.25;
+
+/* pose state: phase/amt walk cycle, crouch to pick, squash on bumps, cheer when winning */
+const rp = {x:0, z:0, yaw:0, hop:0, phase:0, amt:0, crouch:0, squash:0, cheer:0, look:0};
+let flash = 0, wind = 0;
+function placeRobot() { const p = cellPos(S.robot.x, S.robot.y); Object.assign(rp, {x:p.x, z:p.z, yaw:YAW[S.robot.d], hop:0, phase:0, amt:0, crouch:0, squash:0, look:0}); }
+function poseKarel(dt, t) {
+  const {phase, amt, crouch:cr, squash:sq, cheer:ch} = rp;
+  wind += ((amt > 0.05 ? 1 : 0) - wind) * Math.min(1, dt * 4);
+  K.legs.forEach(l => {
+    const ph = phase + (l.s > 0 ? 0 : Math.PI), sw = Math.sin(ph) * 0.62 * amt;
+    l.hip.rotation.x = -sw - cr * 0.75;
+    l.knee.rotation.x = Math.max(0, Math.cos(ph)) * 1.0 * amt + cr * 1.35;
+    if (ch) { l.hip.rotation.x = -Math.max(0, Math.sin(t * 7 + (l.s > 0 ? 0 : 2))) * 0.5; l.knee.rotation.x = -l.hip.rotation.x * 1.4; }
+  });
+  K.arms.forEach(a => {
+    const ph = phase + (a.s > 0 ? 0 : Math.PI), legSw = Math.sin(ph) * 0.62 * amt;
+    a.sh.rotation.x = legSw * 1.1 - cr * 1.1 - ch * (2.6 + Math.sin(t * 9 + a.s) * 0.25) + Math.sin(t * 1.8) * 0.04 * (1 - amt);
+    a.sh.rotation.z = (0.14 + ch * 0.35) * a.s;
+    a.el.rotation.x = -0.35 - amt * 0.45 - cr * 0.2 - ch * 0.3;
+  });
+  K.torso.rotation.x = 0.12 * amt + cr * 0.5;
+  K.torso.rotation.y = Math.sin(phase) * 0.14 * amt;
+  K.pelvis.position.y = 0.47 + Math.abs(Math.cos(phase)) * 0.04 * amt - cr * 0.14 + Math.sin(t * 2) * 0.004 * (1 - amt);
+  K.root.position.y = rp.hop + (ch ? Math.abs(Math.sin(t * 7)) * 0.2 : 0);
+  K.root.scale.set(1 + sq * 0.14, 1 - sq * 0.2, 1 + sq * 0.14);
+  K.head.rotation.y = rp.look + Math.sin(t * 0.6) * 0.18 * (1 - amt) * (1 - ch);
+  K.head.rotation.x = -cr * 0.25 - ch * 0.2 + Math.sin(phase * 2) * 0.04 * amt;
+  K.head.rotation.z = Math.sin(phase) * 0.07 * amt + (ch ? Math.sin(t * 7) * 0.15 : 0);
+  const blink = (t % 3.4) > 3.29 ? 0.12 : 1; K.eyes.forEach(e => { e.scale.y = blink; });
+  K.scarf.forEach((g, i) => {
+    g.rotation.x = (i ? 0.06 + 0.05 * (1 - wind) : -1.15 + wind * 1.0) + Math.sin(t * (5 + 7 * wind) - i * 0.9) * (0.08 + 0.22 * wind);
+    g.rotation.y = Math.sin(t * (3 + 5 * wind) - i * 0.7) * (0.05 + 0.12 * wind);
+  });
+  gemCore.emissiveIntensity = 0.4 + flash * 1.8;
+}
+
+/* ---------- level 2: pens (recinti) with a fence, an entrance and a type ---------- */
+const penG = new THREE.Group(); scene.add(penG);
+let walls = new Set();
+const fenceM = Mat(0xa8713f, {roughness:.85}), postM = Mat(0x8a5a30, {roughness:.85});
+const railGeo = new THREE.BoxGeometry(1, 0.045, 0.045), postGeo = new THREE.CylinderGeometry(0.045, 0.05, 0.46, 8), capGeo = new THREE.SphereGeometry(0.05, 10, 8);
+const penMats = {}; for (const k in PEN) penMats[k] = {rail:Mat(PEN[k].c, {roughness:.5}), floor:new THREE.MeshBasicMaterial({color:PEN[k].c, transparent:true, opacity:.22, depthWrite:false})};
+const inPen = (p, x, y) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
+const penAt = (x, y) => S.pens.find(p => inPen(p, x, y));
+const fits = (p, kind) => p.type === 'multi' || p.type === kind;
+function edgeKey(x, y, nx, ny) { return nx !== x ? `v:${Math.min(x, nx)},${y}` : `h:${x},${Math.min(y, ny)}`; }
+function perimeter(p) {
+  const e = [];
+  for (let i = 0; i < p.w; i++) { e.push({side:'S', i, k:`h:${p.x + i},${p.y - 1}`, out:[p.x + i, p.y - 1]}); e.push({side:'N', i, k:`h:${p.x + i},${p.y + p.h - 1}`, out:[p.x + i, p.y + p.h]}); }
+  for (let j = 0; j < p.h; j++) { e.push({side:'W', i:j, k:`v:${p.x - 1},${p.y + j}`, out:[p.x - 1, p.y + j]}); e.push({side:'E', i:j, k:`v:${p.x + p.w - 1},${p.y + j}`, out:[p.x + p.w, p.y + j]}); }
+  return e;
+}
+function doorSlots(p) { return perimeter(p).filter(e => e.out[0] >= 0 && e.out[1] >= 0 && e.out[0] < S.W && e.out[1] < S.H && !penAt(e.out[0], e.out[1])); }
+function defaultDoor(p) {
+  const sl = doorSlots(p), mid = sl.find(e => e.side === 'S' && e.i === Math.floor(p.w / 2)) || sl[0];
+  p.door = mid ? {side:mid.side, i:mid.i} : null;
+}
+const isDoor = (p, e) => p.door && p.door.side === e.side && p.door.i === e.i;
+function computeWalls() { walls = new Set(); S.pens.forEach(p => perimeter(p).forEach(e => { if (!isDoor(p, e)) walls.add(e.k); })); }
+function edgeWorld(k) {
+  const [t, xy] = k.split(':'), [x, y] = xy.split(',').map(Number), c = cellPos(x, y);
+  return t === 'h' ? {x:c.x, z:c.z - 0.5, rot:0} : {x:c.x + 0.5, z:c.z, rot:Math.PI/2};
+}
+function signLabel(type) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fffdf7'; g.strokeStyle = PEN[type].css; g.lineWidth = 10;
+  g.beginPath(); g.roundRect ? g.roundRect(6, 6, 244, 68, 18) : g.rect(6, 6, 244, 68); g.fill(); g.stroke();
+  g.fillStyle = '#1b1d3a'; g.font = '800 38px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PEN[type].t, 128, 43);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), depthWrite:false}));
+  s.scale.set(0.96, 0.3, 1); return s;
+}
+function renderPens() {
+  while (penG.children.length) { const o = penG.children.pop(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }
+  computeWalls();
+  const posts = new Set();
+  S.pens.forEach(p => {
+    const pm = penMats[p.type], c0 = cellPos(p.x, p.y), c1 = cellPos(p.x + p.w - 1, p.y + p.h - 1);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 0.06, p.h - 0.06), pm.floor);
+    fl.rotation.x = -Math.PI/2; fl.position.set((c0.x + c1.x) / 2, 0.057, (c0.z + c1.z) / 2); penG.add(fl);
+    perimeter(p).forEach(e => {
+      const w = edgeWorld(e.k), door = isDoor(p, e);
+      const ends = e.k[0] === 'h' ? [[w.x - 0.5, w.z], [w.x + 0.5, w.z]] : [[w.x, w.z - 0.5], [w.x, w.z + 0.5]];
+      ends.forEach(([x, z]) => { const id = x.toFixed(2) + ',' + z.toFixed(2); if (!posts.has(id)) { posts.add(id); part(postGeo, postM, x, 0.28, z, penG); part(capGeo, pm.rail, x, 0.52, z, penG); } });
+      if (door) {
+        const arch = part(new THREE.BoxGeometry(1.04, 0.07, 0.07), pm.rail, w.x, 0.62, w.z, penG); arch.rotation.y = w.rot;
+        [-1, 1].forEach(s => { const px = e.k[0] === 'h' ? w.x + 0.5*s : w.x, pz = e.k[0] === 'h' ? w.z : w.z + 0.5*s; part(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 8), postM, px, 0.6, pz, penG); });
+        const sg = signLabel(p.type); sg.position.set(w.x, 0.86, w.z); penG.add(sg);
+      } else {
+        [0.2, 0.36].forEach(h => { const r = part(railGeo, fenceM, w.x, h, w.z, penG); r.rotation.y = w.rot; });
+        const top = part(railGeo, pm.rail, w.x, 0.46, w.z, penG); top.rotation.y = w.rot;
+      }
+    });
+  });
+}
+function randomPens() {
+  for (let attempt = 0; attempt < 60; attempt++) { tryPens(); if (S.pens.length === 4) return; }
+}
+function tryPens() {
+  S.pens = [];
+  const types = ['kira', 'iky', 'blip', 'multi'];
+  for (const type of types) {
+    for (let t = 0; t < 300; t++) {
+      const w = 2 + Math.floor(Math.random() * 2), h = 2 + Math.floor(Math.random() * 2);
+      const x = Math.floor(Math.random() * (S.W - w + 1)), y = Math.floor(Math.random() * (S.H - h + 1));
+      const p = {x, y, w, h, type};
+      const clash = S.pens.some(q => x - 1 < q.x + q.w && x + w + 1 > q.x && y - 1 < q.y + q.h && y + h + 1 > q.y);
+      if (clash || inPen(p, S.robot.x, S.robot.y)) continue;
+      const sl = doorSlots(p); if (!sl.length) continue;
+      const d = sl[Math.floor(Math.random() * sl.length)]; p.door = {side:d.side, i:d.i};
+      S.pens.push(p); break;
+    }
+  }
+}
+function placedCount() {
+  let n = 0;
+  for (const id in S.items) { const [x, y] = id.split(',').map(Number), p = penAt(x, y); if (p) n += S.items[id].filter(k => fits(p, k)).length; }
+  return n;
+}
+
+const hover = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.94), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.5, depthWrite:false}));
+hover.rotation.x = -Math.PI/2; hover.visible = false; scene.add(hover);
+
+/* ---------- confetti ---------- */
+const conf = [], confGeo = new THREE.PlaneGeometry(0.1, 0.18), confCols = [0xff3d8b, 0xffc531, 0x13a596, 0x2f7bff, 0xe63946, 0xb48cff];
+function burst() {
+  for (let i = 0; i < 160; i++) {
+    const m = new THREE.Mesh(confGeo, new THREE.MeshBasicMaterial({color:confCols[i % 6], side:THREE.DoubleSide}));
+    m.position.set(rp.x, 1.2, rp.z);
+    m.userData.v = new THREE.Vector3((Math.random() - .5) * 6, 4 + Math.random() * 5, (Math.random() - .5) * 6);
+    m.userData.life = 3 + Math.random();
+    scene.add(m); conf.push(m);
+  }
+}
+
+/* ---------- tweens & loop ---------- */
+const tweens = [];
+const ease = k => k < .5 ? 2*k*k : 1 - ((-2*k + 2) ** 2) / 2;
+const tween = (dur, fn, linear) => new Promise(r => tweens.push({t:0, dur, fn, r, linear}));
+const orbit = {th:0.55, ph:0.92, zoom:1};
+const camPos = new THREE.Vector3(6, 16, 18), camLook = new THREE.Vector3(), tgt = new THREE.Vector3(), tgtL = new THREE.Vector3(), headPos = new THREE.Vector3();
+function camTarget() {
+  const asp = camera.aspect || 1;
+  if (S.cam === 'fp') {
+    const fx = Math.sin(rp.yaw), fz = Math.cos(rp.yaw);
+    tgt.set(rp.x + fx*0.08, 1.02 + rp.hop, rp.z + fz*0.08); tgtL.set(rp.x + fx*4, 0.3, rp.z + fz*4); return 72;
+  }
+  const t = Math.tan(22.5 * Math.PI / 180);
+  if (S.cam === 'top') {
+    const h = Math.max(S.H + 2, (S.W + 2) / asp) / (2 * t) + 0.5;
+    tgt.set(0, h * orbit.zoom, 0.001); tgtL.set(0, 0, 0); return 45;
+  }
+  const r = (Math.max(S.W, S.H) * 1.3 + 4) * Math.max(1, 1.2 / asp) * orbit.zoom;
+  tgt.set(r*Math.sin(orbit.ph)*Math.sin(orbit.th), r*Math.cos(orbit.ph), r*Math.sin(orbit.ph)*Math.cos(orbit.th)); tgtL.set(0, -0.4, 0); return 45;
+}
+let last = performance.now(), clock = 0, lastTime = '';
+const liveTime = () => S.won ? S.elapsed : S.t0 == null ? 0 : performance.now() - S.t0;
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; clock += dt;
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i]; tw.t += dt * 1000; const k = Math.min(1, tw.t / tw.dur);
+    tw.fn(tw.linear ? k : ease(k)); if (k >= 1) { tweens.splice(i, 1); tw.r(); }
+  }
+  if (S.t0 != null && !S.won && S.phase === 'play') { const tt = fmtTime(liveTime()); if (tt !== lastTime) { lastTime = tt; $('#m-time').textContent = tt; } }
+  robot.position.set(rp.x, 0, rp.z); robot.rotation.y = rp.yaw;
+  flash = Math.max(0, flash - dt * 2);
+  poseKarel(dt, clock);
+  for (const id in clusters) for (const m of clusters[id].userData.items) {
+    const u = m.userData; if (u.fly) continue;
+    if (u.kind === 'blip') { u.gem.rotation.y += dt * 1.6; u.gem.position.y = 0.36 + Math.sin(clock * 2.2 + u.ph) * 0.05; }
+    else {
+      const j = Math.abs(Math.sin(clock * 2.6 + u.ph)), land = Math.max(0, 1 - j * 4);
+      m.position.y = j * 0.08;
+      m.scale.set(u.s * (1 + land * 0.08), u.s * (1 - land * 0.12), u.s * (1 + land * 0.08));
+      m.rotation.y = u.ry + Math.sin(clock * 0.7 + u.ph) * 0.6;
+    }
+  }
+  for (let i = conf.length - 1; i >= 0; i--) {
+    const m = conf[i], v = m.userData.v; v.y -= 9 * dt; m.position.addScaledVector(v, dt);
+    m.rotation.x += dt * 6; m.rotation.z += dt * 4;
+    if (m.position.y < 0.07) { m.position.y = 0.07; v.set(0, 0, 0); m.rotation.set(-Math.PI/2, 0, m.rotation.z); }
+    if ((m.userData.life -= dt) <= 0) { scene.remove(m); m.material.dispose(); conf.splice(i, 1); }
+  }
+  const fov = camTarget(), a = 1 - Math.exp(-dt * (S.cam === 'fp' ? 14 : 6));
+  camPos.lerp(tgt, a); camLook.lerp(tgtL, a);
+  camera.fov += (fov - camera.fov) * a; camera.updateProjectionMatrix();
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  headPos.set(rp.x, 1.0, rp.z); robot.visible = camPos.distanceTo(headPos) > 0.9;
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+const ro = new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); });
+ro.observe(stage);
+
+/* ---------- game rules ---------- */
+function statusLine() {
+  if (S.phase === 'setup') {
+    if (S.tool === 'pen') return 'Tocca una casella: diventa l\'angolo in basso a sinistra del nuovo recinto.';
+    if (S.tool === 'door') return 'Tocca un recinto per spostare il suo ingresso.';
+    if (S.tool === 'remove') return 'Tocca una casella per togliere l\'ultimo oggetto.';
+    if (S.tool === 'karel') return 'Tocca una casella per spostare Karel; toccalo di nuovo per girarlo.';
+    return `Tocca una casella per mettere ${S.tool === 'blip' ? 'un blip' : 'lo Zastamon ' + NAME[S.tool]} (fino a 4 per casella).`;
+  }
+  if (S.level === 2) {
+    const left = S.total - placedCount();
+    return left ? `Sistemati ${S.total - left} su ${S.total}.` + (S.bag.length ? ` Nello zaino: ${describe(countKinds(S.bag))}.` : ' Porta ogni oggetto nel recinto giusto.') : 'Tutto sistemato!';
+  }
+  return onBoard() ? `Da raccogliere: ${describe(countKinds(Object.values(S.items).flat()))}.` : 'La scacchiera è vuota.';
+}
+async function exec(cmd, dur) {
+  busy = true; let ok = true, msg = null, tone = '';
+  if (S.t0 == null) S.t0 = performance.now();
+  S.moves++;
+  const R = S.robot, D = DIRS[R.d], here = cellPos(R.x, R.y);
+  if (cmd === 'forward' || cmd === 'backward') {
+    const s = cmd === 'forward' ? 1 : -1, nx = R.x + D.dx*s, ny = R.y + D.dy*s, wx = D.dx*s, wz = -D.dy*s;
+    const out = nx < 0 || ny < 0 || nx >= S.W || ny >= S.H;
+    if (out || walls.has(edgeKey(R.x, R.y, nx, ny))) {
+      say(out ? 'Bum! Lì finisce la scacchiera.' : 'Bum! C\'è il recinto: cerca l\'ingresso.', 'bad'); ok = false;
+      await tween(dur * 0.5, k => { const o = Math.sin(k * Math.PI / 2) * 0.22; rp.x = here.x + wx*o; rp.z = here.z + wz*o; rp.phase = k * Math.PI * s; rp.amt = k; });
+      await tween(dur * 0.7, k => { const o = (1 - k) * 0.22; rp.x = here.x + wx*o; rp.z = here.z + wz*o; rp.squash = Math.sin(k * Math.PI) * (1 - k * 0.5); rp.amt = 1 - k; rp.look = Math.sin(k * Math.PI * 4) * 0.35 * (1 - k); });
+      Object.assign(rp, {squash:0, amt:0, look:0, phase:0});
+    } else {
+      R.x = nx; R.y = ny; S.steps++;
+      const to = cellPos(nx, ny);
+      await tween(dur, k => {
+        const m = k < .15 ? 0 : (k - .15) / .85, e = m * m * (3 - 2 * m);
+        rp.x = here.x + (to.x - here.x)*e; rp.z = here.z + (to.z - here.z)*e;
+        rp.phase = m * Math.PI * 2 * s; rp.amt = Math.min(1, Math.sin(m * Math.PI) * 2.2);
+        rp.squash = k < .15 ? Math.sin(k / .15 * Math.PI) * 0.35 : 0;
+      }, true);
+      Object.assign(rp, {phase:0, amt:0, squash:0});
+    }
+  } else if (cmd === 'left' || cmd === 'right') {
+    const s = cmd === 'left' ? 1 : -1, y0 = rp.yaw;
+    R.d = (R.d + (s > 0 ? 1 : 3)) % 4;
+    await tween(dur * .85, k => { rp.yaw = y0 + s * Math.PI/2 * k; rp.hop = Math.sin(k * Math.PI) * 0.07; rp.phase = k * Math.PI; rp.amt = Math.sin(k * Math.PI) * 0.6; rp.look = 0.3 * s * (1 - k); });
+    Object.assign(rp, {hop:0, phase:0, amt:0, look:0});
+  } else if (cmd === 'pick') {
+    const id = key(R.x, R.y), cl = clusters[id];
+    if (!cl) {
+      say('Qui non c\'è niente da raccogliere.', 'bad'); ok = false;
+      await tween(dur, k => { rp.look = Math.sin(k * Math.PI * 4) * 0.45 * (1 - k); });
+      rp.look = 0;
+    } else {
+      const m = cl.userData.items[cl.userData.items.length - 1], p0 = m.position.clone(), s0 = m.userData.s, kind = m.userData.kind;
+      m.userData.fly = true;
+      await tween(dur * 1.2, k => {
+        rp.crouch = Math.sin(k * Math.PI) * 0.85;
+        const f = Math.max(0, (k - 0.3) / 0.7);
+        m.position.set(p0.x * (1 - f) + 0.1 * f, Math.sin(f * Math.PI) * 0.55 + f * 0.25, p0.z * (1 - f) + 0.06 * f);
+        m.rotation.y += 0.25; m.scale.setScalar(s0 * (1 - f * 0.85));
+      });
+      rp.crouch = 0;
+      const arr = S.items[id]; arr.pop(); if (!arr.length) delete S.items[id];
+      S.bag.push(kind); flash = 1; renderItems();
+      msg = (kind === 'blip' ? 'Preso un blip! ' : `Hai preso lo Zastamon ${NAME[kind]}! `) + statusLine(); tone = 'good';
+    }
+  } else if (cmd === 'put') {
+    const pen = S.level === 2 && penAt(R.x, R.y);
+    let bi = S.bag.length - 1;
+    if (pen) for (bi = S.bag.length - 1; bi >= 0 && !fits(pen, S.bag[bi]); bi--);
+    if (!S.bag.length) { say('Lo zaino di Karel è vuoto: non c\'è niente da posare.', 'bad'); ok = false; }
+    else if (bi < 0) {
+      say(`Questo recinto accetta solo ${NAME[pen.type]}: nello zaino non c'è niente di adatto.`, 'bad'); ok = false;
+      await tween(dur, k => { rp.look = Math.sin(k * Math.PI * 4) * 0.45 * (1 - k); }); rp.look = 0;
+    }
+    else {
+      const id = key(R.x, R.y), kind = S.bag.splice(bi, 1)[0];
+      await tween(dur * 0.45, k => { rp.crouch = k * 0.8; });
+      (S.items[id] = S.items[id] || []).push(kind); renderItems();
+      if (pen) { msg = `${kind === 'blip' ? 'Blip' : NAME[kind]} al sicuro nel recinto! ` + statusLine(); tone = 'good'; flash = 1; }
+      const cl = clusters[id], m = cl.userData.items[cl.userData.items.length - 1], s0 = m.userData.s;
+      m.userData.fly = true;
+      await tween(dur * 0.6, k => { rp.crouch = (1 - k) * 0.8; m.scale.setScalar(Math.max(.01, s0 * k * (1 + Math.sin(k * Math.PI) * 0.3))); m.position.y = Math.sin(k * Math.PI) * 0.2; });
+      m.userData.fly = false; m.scale.setScalar(s0); rp.crouch = 0;
+    }
+  }
+  busy = false;
+  if (!ok) { S.errors++; try { navigator.vibrate && navigator.vibrate(70); } catch (e) {} }
+  ui();
+  if (ok && S.level === 1 && cmd === 'pick' && !onBoard()) win();
+  else if (ok && S.level === 2 && cmd === 'put' && placedCount() === S.total) win();
+  else if (ok) say(msg || statusLine(), tone);
+  return ok;
+}
+function win() {
+  S.won = true; rp.cheer = 1; S.elapsed = S.t0 == null ? 0 : performance.now() - S.t0;
+  const steps = `${S.steps} ${S.steps === 1 ? 'passo' : 'passi'}`;
+  $('#winTitle').textContent = S.level === 2 ? 'Tutti nei recinti!' : 'Tutto raccolto!';
+  $('#winText').textContent = S.level === 2 ? `Karel ha sistemato ${describe(countKinds(Object.values(S.items).flat()))} nei recinti giusti in ${steps}.` : `Karel ha raccolto ${describe(countKinds(S.bag))} in ${steps}.`;
+  const mode = S.modes[S.level];
+  $('#winText').textContent += ` Gara "${MODES[mode]}": ${fmt(mode, mode === 'time' ? S.elapsed : mode === 'moves' ? S.moves : S.errors)}. (Mosse ${S.moves}, tempo ${fmtTime(S.elapsed)}, errori ${S.errors}.)`;
+  $('#win').hidden = false; burst(); say('Missione compiuta!', 'good'); ui();
+  saveRecord().then(better => {
+    if (better.includes(mode)) { $('#winText').textContent += ' Nuovo record personale!'; }
+    renderBoard();
+  });
+}
+function autoCmd() {
+  const pen = S.level === 2 && penAt(S.robot.x, S.robot.y);
+  if (pen && S.bag.some(k => fits(pen, k))) return 'put';
+  return S.items[key(S.robot.x, S.robot.y)] ? 'pick' : 'put';
+}
+function manual(cmd) {
+  if (busy || running || S.won || S.phase !== 'play') return;
+  S.pc = 0; mark(-1); exec(cmd, 420);
+}
+function randomData() {
+  const cells = [];
+  for (let y = 0; y < S.H; y++) for (let x = 0; x < S.W; x++) if ((x !== S.robot.x || y !== S.robot.y) && !penAt(x, y)) cells.push([x, y]);
+  for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  S.items = {};
+  cells.slice(0, S.rn).forEach(([x, y], i) => {
+    const kind = S.rt !== 'mix' ? S.rt : (i % 2 === 0 ? 'blip' : KINDS[1 + Math.floor(Math.random() * 2)]);
+    S.items[key(x, y)] = [kind];
+  });
+}
+async function settle() { stopReq = true; while (busy || running) await wait(30); stopReq = false; }
+function resetRun() { S.moves = 0; S.errors = 0; S.t0 = null; S.elapsed = 0; S.bag = []; S.steps = 0; S.won = false; S.pc = 0; rp.cheer = 0; $('#win').hidden = true; placeRobot(); renderItems(); mark(-1); }
+function startGame() {
+  const n = onBoard();
+  if (!n) { say('Metti almeno un blip o uno Zastamon sulla scacchiera.', 'bad'); return; }
+  if (S.level === 2) {
+    const kinds = new Set(Object.values(S.items).flat()), missing = [...kinds].filter(k => !S.pens.some(p => fits(p, k)));
+    if (missing.length) { say(`Manca un recinto per ${missing.map(k => NAME[k]).join(' e ')}: costruiscilo prima di iniziare.`, 'bad'); return; }
+  }
+  S.init = clone({items:S.items, robot:S.robot}); S.total = n; S.phase = 'play'; hover.visible = false;
+  resetRun(); ui(); say(statusLine());
+}
+async function restart() {
+  await settle();
+  const w = cloud.worlds['level' + S.level];
+  if (!isTeacher() && w && w.stamp !== S.stamps[S.level]) { loadWorld(S.level); say('Ecco il mondo aggiornato dall\'insegnante. ' + statusLine(), 'good'); return; }
+  if (!S.init) return;
+  S.items = clone(S.init.items); S.robot = clone(S.init.robot); resetRun(); ui(); say(statusLine());
+}
+async function toSetup() {
+  if (!isTeacher()) return;
+  await settle();
+  if (S.init) { S.items = clone(S.init.items); S.robot = clone(S.init.robot); }
+  S.phase = 'setup'; resetRun(); ui(); say(statusLine());
+}
+function resize(axis, d) {
+  if (axis === 'w') S.W = clamp(S.W + d, 3, 15); else S.H = clamp(S.H + d, 3, 15);
+  S.robot.x = Math.min(S.robot.x, S.W - 1); S.robot.y = Math.min(S.robot.y, S.H - 1);
+  for (const id in S.items) { const [x, y] = id.split(',').map(Number); if (x >= S.W || y >= S.H) delete S.items[id]; }
+  delete S.items[key(S.robot.x, S.robot.y)];
+  S.pens = S.pens.filter(p => p.x + p.w <= S.W && p.y + p.h <= S.H);
+  S.pens.forEach(p => { if (!doorSlots(p).some(e => isDoor(p, e))) defaultDoor(p); });
+  buildBoard(); placeRobot(); renderPens(); renderItems(); ui();
+}
+function freshWorld(level) {
+  S.level = level; S.robot = {x:0, y:0, d:0}; S.items = {}; S.init = null; S.stamps[level] = null;
+  if (level === 2) { S.W = 10; S.H = 8; S.rn = 8; S.rt = 'mix'; randomPens(); }
+  else { S.W = 8; S.H = 8; S.rn = 7; S.pens = []; }
+  randomData();
+  buildBoard(); placeRobot(); renderPens(); renderItems();
+  S.phase = 'setup'; startGame();
+}
+async function setLevel(level) {
+  await settle();
+  if (cloud.worlds['level' + level]) loadWorld(level); else freshWorld(level);
+  renderBoard();
+  say(level === 2 ? 'Livello 2: porta blip, Kira e Iky nei recinti giusti, entrando dall\'ingresso.' : 'Livello 1: raccogli tutti i blip e gli Zastamon.');
+}
+
+/* ---------- program editor ---------- */
+const prog = $('#prog');
+function renderProgram() {
+  S.cur = clamp(S.cur ?? S.program.length, 0, S.program.length);
+  const items = S.program.map((c, i) => `<li data-i="${i}" class="c-${c}" title="${i + 1}: ${CMDS[c].w}">${CMDS[c].l}</li>`);
+  items.splice(S.cur, 0, '<li class="caret" aria-hidden="true"></li>');
+  if (!S.program.length) items.push('<li class="hint">Tocca le lettere qui sopra, oppure clicca qui e scrivi A I S D R P.</li>');
+  prog.innerHTML = items.join('');
+  const c = prog.querySelector('.caret');
+  if (c.offsetTop < prog.scrollTop || c.offsetTop + c.offsetHeight > prog.scrollTop + prog.clientHeight) prog.scrollTop = c.offsetTop - prog.clientHeight / 2;
+  ui();
+}
+function mark(i, cls) {
+  $$('#prog li').forEach(li => li.classList.remove('now', 'err'));
+  const li = i >= 0 && $(`#prog li[data-i="${i}"]`); if (!li) return;
+  li.classList.add(cls || 'now');
+  if (li.offsetTop < prog.scrollTop || li.offsetTop + li.offsetHeight > prog.scrollTop + prog.clientHeight) prog.scrollTop = li.offsetTop - prog.clientHeight / 2;
+}
+function insertCmd(cmd) {
+  if (S.program.length >= 120 || running) return;
+  S.cur = clamp(S.cur ?? S.program.length, 0, S.program.length);
+  S.program.splice(S.cur, 0, cmd); S.cur++; S.pc = 0; renderProgram();
+}
+function edit(op) {
+  if (running) return;
+  const n = S.program.length; S.cur = clamp(S.cur ?? n, 0, n);
+  if (op === 'left') S.cur = Math.max(0, S.cur - 1);
+  else if (op === 'right') S.cur = Math.min(n, S.cur + 1);
+  else if (op === 'up' || op === 'down') {
+    const c = prog.querySelector('.caret'), y = c.offsetTop + (op === 'up' ? -39 : 39), x = c.offsetLeft;
+    let best = op === 'up' ? 0 : n, bd = 1e9;
+    $$('#prog li[data-i]').forEach(li => { if (Math.abs(li.offsetTop - y) < 20) { const d = Math.abs(li.offsetLeft - x); if (d < bd) { bd = d; best = +li.dataset.i; } } });
+    S.cur = best;
+  }
+  else if (op === 'home') S.cur = 0;
+  else if (op === 'end') S.cur = n;
+  else if (op === 'back') { if (!S.cur) return; S.program.splice(S.cur - 1, 1); S.cur--; S.pc = 0; }
+  else if (op === 'del') { if (S.cur >= n) return; S.program.splice(S.cur, 1); S.pc = 0; }
+  renderProgram();
+}
+async function stepOnce() {
+  if (S.pc >= S.program.length) S.pc = 0;
+  const i = S.pc; mark(i);
+  const ok = await exec(S.program[i], SPEED[S.speed - 1]);
+  if (!ok) { mark(i, 'err'); S.pc = 0; return false; }
+  S.pc++; return true;
+}
+async function run() {
+  if (running) { stopReq = true; return; }
+  if (S.phase !== 'play' || S.won || busy || !S.program.length) return;
+  running = true; stopReq = false; ui();
+  if (S.pc >= S.program.length) S.pc = 0;
+  let ok = true;
+  while (S.pc < S.program.length && !stopReq && !S.won) {
+    ok = await stepOnce(); if (!ok) break;
+    await wait(SPEED[S.speed - 1] * 0.15);
+  }
+  if (ok && !S.won && S.pc >= S.program.length) { S.pc = 0; say('Fine del programma. ' + statusLine()); }
+  running = false; stopReq = false; ui();
+}
+
+/* ---------- UI ---------- */
+function ui() {
+  const play = S.phase === 'play';
+  const L2 = S.level === 2;
+  $('#scoreN').textContent = play ? `${L2 ? placedCount() : S.total - onBoard()} / ${S.total}` : onBoard();
+  $('#scoreT').textContent = play ? (L2 ? 'sistemati' : 'raccolti') : 'sulla scacchiera';
+  $$('[data-level]').forEach(b => { b.classList.toggle('on', +b.dataset.level === S.level); b.setAttribute('aria-pressed', +b.dataset.level === S.level); });
+  $('#goal').innerHTML = L2 ? '<b>Obiettivo:</b> porta ogni oggetto in un recinto che lo accetta. Si entra solo dall\'ingresso con l\'arco colorato.' : '<b>Obiettivo:</b> raccogli tutti i blip e gli Zastamon sparsi sulla scacchiera.';
+  $$('[data-l2]').forEach(b => { b.hidden = !L2; });
+  if (!L2 && (S.tool === 'pen' || S.tool === 'door')) S.tool = 'blip';
+  $('#penOpts').hidden = !(L2 && S.tool === 'pen');
+  $$('[data-pt]').forEach(b => { b.classList.toggle('on', b.dataset.pt === S.penType); b.setAttribute('aria-pressed', b.dataset.pt === S.penType); });
+  $('#pwOut').textContent = S.penW; $('#phOut').textContent = S.penH;
+  const bc = countKinds(S.bag); KINDS.forEach(k => { $('#bag-' + k).textContent = bc[k]; });
+  $('#where').textContent = `Karel è in colonna ${S.robot.x + 1}, riga ${S.robot.y + 1} e guarda a ${DIRS[S.robot.d].n}.`;
+  const mode = S.modes[S.level];
+  $('#m-moves').textContent = S.moves; $('#m-errors').textContent = S.errors; $('#m-time').textContent = fmtTime(liveTime());
+  $$('.race span').forEach(sp => sp.classList.toggle('on', sp.dataset.m === mode));
+  $$('[data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === mode); b.setAttribute('aria-pressed', b.dataset.mode === mode); });
+  const T = isTeacher();
+  $('#roleChip').textContent = T ? 'Insegnante' : 'Alunno';
+  $('#roleChip').classList.toggle('stu', !T);
+  $('#roleNote').textContent = cloud.local ? 'modalità locale' : cloud.preview ? 'anteprima: stai vedendo il gioco come un alunno' : '';
+  $('#previewBtn').hidden = !cloud.teacher || cloud.local;
+  $('#previewBtn').textContent = cloud.preview ? 'Torna insegnante' : 'Prova come alunno';
+  $('#teachBox').hidden = !T;
+  $('.phase').hidden = !T;
+  $('#raceGoal').innerHTML = `<b>Gara:</b> ${MODES[mode]}` + (mode === 'moves' ? ' (conta ogni comando dato a Karel).' : mode === 'time' ? ' (il tempo parte con il primo comando).' : ' (conta i comandi sbagliati, come gli urti).');
+  $('#publishBtn').hidden = cloud.local;
+  $('#pubState').innerHTML = pubState();
+  $('#needle').style.transform = `rotate(${(1 - S.robot.d) * 90}deg)`;
+  $('#wOut').textContent = S.W; $('#hOut').textContent = S.H;
+  const rn = $('#rn'); rn.max = Math.min(40, S.W * S.H - 1 - S.pens.reduce((a, p) => a + p.w * p.h, 0)); if (S.rn > +rn.max) S.rn = +rn.max; rn.value = S.rn; $('#rnOut').textContent = S.rn;
+  $('#speed').value = S.speed;
+  $('#tabSetup').setAttribute('aria-selected', !play); $('#tabPlay').setAttribute('aria-selected', play);
+  $('#setupBox').hidden = play || !T; $('#playBox').hidden = !play;
+  $$('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === S.tool));
+  $$('[data-rt]').forEach(b => { b.classList.toggle('on', b.dataset.rt === S.rt); b.setAttribute('aria-pressed', b.dataset.rt === S.rt); });
+  $$('[data-cam]').forEach(b => { b.classList.toggle('on', b.dataset.cam === S.cam); b.setAttribute('aria-pressed', b.dataset.cam === S.cam); });
+  $('#run').textContent = running ? '■ Ferma' : '▶ Esegui';
+  $('#run').disabled = !S.program.length;
+  $('#step').disabled = !S.program.length || running;
+  $$('[data-cmd]').forEach(b => { b.disabled = running; });
+}
+
+/* pointer: orbit drag, pinch, wheel, tap to edit */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ptrs = new Map();
+let moved = 0, pinch0 = 0;
+const pdist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+function cellAt(e) {
+  const r = cv.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const h = ray.intersectObjects(tiles)[0]; return h ? h.object.userData.cell : null;
+}
+function hoverAt(e) {
+  if (S.phase !== 'setup' || e.pointerType === 'touch') { hover.visible = false; return; }
+  const c = cellAt(e); hover.visible = !!c;
+  if (!c) return;
+  if (S.tool === 'pen') {
+    const x0 = Math.min(c.x, S.W - S.penW), y0 = Math.min(c.y, S.H - S.penH), a = cellPos(x0, y0), b = cellPos(x0 + S.penW - 1, y0 + S.penH - 1);
+    hover.scale.set(S.penW, S.penH, 1); hover.position.set((a.x + b.x) / 2, 0.06, (a.z + b.z) / 2);
+  } else { const p = cellPos(c.x, c.y); hover.scale.set(1, 1, 1); hover.position.set(p.x, 0.058, p.z); }
+}
+function tap(e) {
+  if (S.phase !== 'setup') return;
+  const c = cellAt(e); if (!c) return;
+  const id = key(c.x, c.y), onKarel = c.x === S.robot.x && c.y === S.robot.y;
+  if (S.tool === 'pen') {
+    const x0 = Math.max(0, Math.min(c.x, S.W - S.penW)), y0 = Math.max(0, Math.min(c.y, S.H - S.penH));
+    const p = {x:x0, y:y0, w:Math.min(S.penW, S.W), h:Math.min(S.penH, S.H), type:S.penType};
+    if (S.pens.some(q => p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y)) { say('Lì c\'è già un altro recinto.', 'bad'); return; }
+    defaultDoor(p); if (!p.door) { say('Questo recinto non avrebbe un ingresso libero.', 'bad'); return; }
+    S.pens.push(p); renderPens(); ui(); say(`Recinto "${PEN[p.type].t}" costruito. Con lo strumento Ingresso puoi spostare l'entrata.`, 'good'); return;
+  }
+  if (S.tool === 'door') {
+    const p = penAt(c.x, c.y); if (!p) { say('Tocca una casella dentro un recinto.', 'bad'); return; }
+    const sl = doorSlots(p); if (!sl.length) return;
+    const i = sl.findIndex(e => isDoor(p, e)), nx = sl[(i + 1) % sl.length];
+    p.door = {side:nx.side, i:nx.i}; renderPens(); say('Ingresso spostato.'); return;
+  }
+  if (KINDS.includes(S.tool)) {
+    if (onKarel) { say('Metti gli oggetti sulle caselle libere: Karel parte da qui.', 'bad'); return; }
+    const arr = S.items[id] = S.items[id] || [];
+    if (arr.length >= 4) { say('Al massimo 4 oggetti per casella.', 'bad'); return; }
+    arr.push(S.tool);
+  }
+  else if (S.tool === 'remove') {
+    if (S.items[id]) { S.items[id].pop(); if (!S.items[id].length) delete S.items[id]; }
+    else { const p = penAt(c.x, c.y); if (p) { S.pens.splice(S.pens.indexOf(p), 1); renderPens(); say('Recinto tolto.'); ui(); return; } }
+  }
+  else { if (onKarel) S.robot.d = (S.robot.d + 1) % 4; else { S.robot.x = c.x; S.robot.y = c.y; delete S.items[id]; } placeRobot(); }
+  renderItems(); ui(); say(statusLine());
+}
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (ptrs.size === 1) moved = 0; else { moved = 99; pinch0 = pdist(); }
+});
+cv.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (!p) { hoverAt(e); return; }
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+  if (ptrs.size === 2) { const d = pdist(); if (pinch0 && d) orbit.zoom = clamp(orbit.zoom * pinch0 / d, .3, 1.8); pinch0 = d; return; }
+  if (moved > 6 && S.cam !== 'fp') {
+    if (S.cam === 'top') { S.cam = 'orbit'; orbit.ph = 0.3; ui(); }
+    orbit.th -= dx * 0.008; orbit.ph = clamp(orbit.ph - dy * 0.006, 0.25, 1.38);
+  }
+  hoverAt(e);
+});
+const up = e => { const tapLike = ptrs.size === 1 && moved < 7; ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; if (tapLike && e.type === 'pointerup') tap(e); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { hover.visible = false; });
+cv.addEventListener('wheel', e => { e.preventDefault(); orbit.zoom = clamp(orbit.zoom * (1 + Math.sign(e.deltaY) * 0.08), .3, 1.8); }, {passive:false});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.cmd) manual(d.cmd);
+  else if (d.cam) { S.cam = d.cam; ui(); openMenu(false); }
+  else if (d.phase) { if (d.phase === 'setup' && S.phase !== 'setup') toSetup(); else if (d.phase === 'play' && S.phase !== 'play') startGame(); }
+  else if (d.tool) { S.tool = d.tool; ui(); say(statusLine()); openMenu(false); }
+  else if (d.rt) { S.rt = d.rt; ui(); }
+  else if (d.level) { if (+d.level !== S.level) setLevel(+d.level); openMenu(false); }
+  else if (d.mode) { if (isTeacher()) { S.modes[S.level] = d.mode; ui(); renderBoard(); } }
+  else if (d.pt) { S.penType = d.pt; ui(); }
+  else if (d.pen) { const [a, n] = d.pen.split(','); if (a === 'w') S.penW = clamp(S.penW + +n, 1, 5); else S.penH = clamp(S.penH + +n, 1, 5); ui(); }
+  else if (d.size) { const [a, n] = d.size.split(','); resize(a, +n); }
+  else if (d.add) insertCmd(d.add);
+  else if (d.ed) edit(d.ed);
+});
+prog.addEventListener('keydown', e => {
+  const op = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Home:'home',End:'end',Backspace:'back',Delete:'del'}[e.key];
+  const cmd = !e.ctrlKey && !e.metaKey && !e.altKey && LETTER[e.key.toLowerCase()];
+  if (op) { e.preventDefault(); e.stopPropagation(); edit(op); }
+  else if (cmd) { e.preventDefault(); e.stopPropagation(); insertCmd(cmd); }
+  else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); run(); }
+});
+prog.addEventListener('click', e => {
+  const li = e.target.closest('li[data-i]');
+  if (li) { const r = li.getBoundingClientRect(); S.cur = +li.dataset.i + (e.clientX > r.left + r.width / 2 ? 1 : 0); }
+  else if (!e.target.closest('li')) S.cur = S.program.length;
+  prog.focus({preventScroll:true}); renderProgram();
+});
+$('#randomize').onclick = () => { randomData(); renderItems(); ui(); say(`Distribuiti a caso: ${describe(countKinds(Object.values(S.items).flat()))}.`); };
+$('#randomPens').onclick = () => { randomPens(); for (const id in S.items) { const [x, y] = id.split(',').map(Number); if (penAt(x, y)) delete S.items[id]; } renderPens(); renderItems(); ui(); say(`${S.pens.length} recinti costruiti a caso.`); };
+$('#clearItems').onclick = () => { S.items = {}; renderItems(); ui(); say(statusLine()); };
+$('#startBtn').onclick = startGame;
+$('#run').onclick = run;
+$('#step').onclick = async () => { if (busy || running || S.won || S.phase !== 'play' || !S.program.length) return; if (await stepOnce() && S.pc >= S.program.length && !S.won) { S.pc = 0; say('Fine del programma. ' + statusLine()); } };
+$('#clearProg').onclick = () => { if (running) return; S.program = []; S.pc = 0; S.cur = 0; renderProgram(); };
+$('#restart').onclick = () => { openMenu(false); restart(); };
+$('#again').onclick = restart;
+$('#fresh').onclick = async () => { if (!isTeacher() && cloud.worlds['level' + S.level]) { restart(); return; } await settle(); freshWorld(S.level); renderBoard(); };
+$('#rn').oninput = e => { S.rn = +e.target.value; $('#rnOut').textContent = S.rn; };
+$('#speed').oninput = e => { S.speed = +e.target.value; };
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,select,textarea,#prog')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || S.phase !== 'play') return;
+  const m = {ArrowUp:'forward',ArrowDown:'backward',ArrowLeft:'left',ArrowRight:'right'}[e.key] || LETTER[e.key.toLowerCase()] || (e.key === ' ' ? autoCmd() : null);
+  if (!m) return;
+  e.preventDefault(); manual(m);
+});
+
+/* ---------- class: teachers publish worlds, students play them; records and leaderboard ---------- */
+const cloud = {db:null, user:null, uid:null, worlds:{}, scores:[], teacher:true, preview:false, local:true};
+const isTeacher = () => cloud.teacher && !cloud.preview;
+const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+function cleanWorld(d) {
+  if (!d || !int(d.W, 3, 15) || !int(d.H, 3, 15) || !d.robot || !int(d.robot.x, 0, d.W - 1) || !int(d.robot.y, 0, d.H - 1) || !int(d.robot.d, 0, 3)) return null;
+  const items = {};
+  for (const id in d.items || {}) {
+    const m = /^(\d+),(\d+)$/.exec(id), arr = d.items[id];
+    if (m && +m[1] < d.W && +m[2] < d.H && Array.isArray(arr)) { const ok = arr.filter(k => KINDS.includes(k)).slice(0, 4); if (ok.length) items[id] = ok; }
+  }
+  const pens = (Array.isArray(d.pens) ? d.pens : []).filter(p => p && int(p.x, 0, 14) && int(p.y, 0, 14) && int(p.w, 1, 5) && int(p.h, 1, 5) && p.x + p.w <= d.W && p.y + p.h <= d.H && PEN[p.type] && (!p.door || (['S','N','E','W'].includes(p.door.side) && int(p.door.i, 0, 4))))
+    .map(p => ({x:p.x, y:p.y, w:p.w, h:p.h, type:p.type, door:p.door ? {side:p.door.side, i:p.door.i} : null}));
+  return {W:d.W, H:d.H, items, pens, robot:{x:d.robot.x, y:d.robot.y, d:d.robot.d}, mode:MODES[d.mode] ? d.mode : 'moves', stamp:typeof d.stamp === 'number' ? d.stamp : 0};
+}
+function loadWorld(level) {
+  const w = cloud.worlds['level' + level];
+  if (!w) { freshWorld(level); return; }
+  S.level = level; S.W = w.W; S.H = w.H; S.items = clone(w.items); S.pens = clone(w.pens); S.robot = clone(w.robot);
+  S.modes[level] = w.mode; S.stamps[level] = w.stamp; S.init = null;
+  buildBoard(); placeRobot(); renderPens(); renderItems();
+  S.phase = 'setup'; startGame();
+}
+const worldBase = () => S.phase === 'play' && S.init ? S.init : {items:S.items, robot:S.robot};
+const worldKey = (o) => JSON.stringify([o.W, o.H, o.items, o.pens, o.robot]);
+function pubState() {
+  if (cloud.local) return 'Il mondo resta su questo dispositivo.';
+  const w = cloud.worlds['level' + S.level];
+  if (!w) return 'Questo livello <b>non è ancora pubblicato</b>: gli alunni giocano un mondo di esempio.';
+  const b = worldBase(), same = worldKey({W:S.W, H:S.H, items:b.items, pens:S.pens, robot:b.robot}) === worldKey(w);
+  if (same && w.mode === S.modes[S.level]) return '<b>Pubblicato.</b> Gli alunni giocano questo mondo e questa gara.';
+  return '<b>Hai modifiche non pubblicate.</b>' + (same ? '' : ' Pubblicando un mondo diverso la classifica del livello riparte da zero.');
+}
+async function publish() {
+  if (!cloud.db || !isTeacher()) return;
+  const b = worldBase(), level = S.level, kinds = new Set(Object.values(b.items).flat());
+  if (!kinds.size) { say('Metti almeno un oggetto sulla scacchiera prima di pubblicare.', 'bad'); return; }
+  if (level === 2) { const miss = [...kinds].filter(k => !S.pens.some(p => fits(p, k))); if (miss.length) { say(`Manca un recinto per ${miss.map(k => NAME[k]).join(' e ')}.`, 'bad'); return; } }
+  const old = cloud.worlds['level' + level];
+  const doc = {level, W:S.W, H:S.H, items:clone(b.items), pens:clone(S.pens), robot:clone(b.robot), mode:S.modes[level]};
+  doc.stamp = old && worldKey(old) === worldKey(doc) ? old.stamp : Date.now();
+  const btn = $('#publishBtn'); btn.disabled = true;
+  try {
+    await cloud.db.doc('worlds/level' + level).set(doc);
+    cloud.worlds['level' + level] = cleanWorld(doc); S.stamps[level] = doc.stamp;
+    say('Pubblicato: gli alunni ora giocano questo mondo.', 'good');
+  } catch (e) {
+    say(e && e.code === 'quota_exceeded' ? 'Lo spazio dei dati del gioco è pieno.' : 'Non sono riuscito a pubblicare: riprova tra poco.', 'bad');
+  }
+  btn.disabled = false; ui(); renderBoard();
+}
+function localBest() { try { return JSON.parse(localStorage.getItem('karel-best') || '{}') || {}; } catch (e) { return {}; } }
+function myBest() {
+  const d = cloud.uid && cloud.scores.find(x => x.id === cloud.uid);
+  return d ? d.best : localBest();
+}
+async function saveRecord() {
+  const L = String(S.level), stamp = S.stamps[S.level], rec = {moves:S.moves, time:Math.round(S.elapsed), errors:S.errors};
+  const mine = clone(myBest()), better = [];
+  let b = mine[L]; if (!b || b.stamp !== stamp) b = {stamp};
+  for (const m in rec) if (typeof b[m] !== 'number' || rec[m] < b[m]) { b[m] = rec[m]; better.push(m); }
+  mine[L] = b;
+  try { localStorage.setItem('karel-best', JSON.stringify(mine)); } catch (e) {}
+  if (better.length && cloud.db && cloud.uid && stamp) {
+    try { await cloud.db.doc('scores/' + cloud.uid).set({best:mine}); }
+    catch (e) { say('Record salvato solo su questo dispositivo: per la classifica chiedi all\'insegnante l\'accesso da Collaboratore.', 'bad'); }
+  }
+  return better;
+}
+let rankSeq = 0;
+async function renderBoard() {
+  const L = String(S.level), stamp = S.stamps[S.level], mode = S.modes[S.level], seq = ++rankSeq, ol = $('#rank');
+  const mb = myBest()[L], mine = mb && mb.stamp === stamp && typeof mb[mode] === 'number' ? mb[mode] : null;
+  $('#myBest').textContent = mine != null ? `Il tuo record in questa gara: ${fmt(mode, mine)}.` : 'Non hai ancora un record in questa gara.';
+  const note = t => { ol.innerHTML = ''; const li = document.createElement('li'); li.className = 'note'; li.textContent = t; ol.append(li); };
+  if (cloud.local) return note('Qui conta il tuo record personale: prova a batterlo!');
+  if (!stamp) return note('La classifica compare quando l\'insegnante pubblica questo livello.');
+  const rows = cloud.scores.map(x => ({id:x.id, v:x.best && x.best[L] && x.best[L].stamp === stamp ? x.best[L][mode] : null}))
+    .filter(r => typeof r.v === 'number' && r.v >= 0).sort((a, b) => a.v - b.v).slice(0, 10);
+  if (!rows.length) return note('Nessun risultato ancora: sii il primo a finire!');
+  const ps = cloud.user ? await cloud.user.profiles(rows.map(r => r.id)) : {};
+  if (seq !== rankSeq) return;
+  ol.innerHTML = '';
+  rows.forEach(r => {
+    const li = document.createElement('li'), n = document.createElement('span'), v = document.createElement('b');
+    if (r.id === cloud.uid) li.className = 'me';
+    n.textContent = (ps[r.id] && ps[r.id].name) || (r.id === cloud.uid ? 'Tu' : 'Un alunno');
+    v.textContent = fmt(mode, r.v); li.append(n, v); ol.append(li);
+  });
+}
+function worldsChanged(initial) {
+  const w = cloud.worlds['level' + S.level];
+  if (w && w.stamp !== S.stamps[S.level]) {
+    if (!isTeacher()) {
+      if (initial || S.phase !== 'play' || S.moves === 0 || S.won) loadWorld(S.level);
+      else say('L\'insegnante ha aggiornato il mondo: premi Ricomincia per giocarlo.', 'good');
+    } else if (initial && S.moves === 0) loadWorld(S.level);
+  }
+  ui(); renderBoard();
+}
+async function connect() {
+  const c = window.claude;
+  if (!c || typeof c.use !== 'function') { ui(); renderBoard(); return; }
+  const [db, user] = await Promise.all([c.use('db').catch(() => null), c.use('user').catch(() => null)]);
+  cloud.db = db; cloud.user = user; cloud.local = !db;
+  if (user) { cloud.teacher = await user.canEdit(); cloud.uid = await user.id(); }
+  if (!db) cloud.teacher = true;
+  if (db) {
+    let first = true;
+    const timer = setTimeout(() => { if (first) say('Non riesco ancora a raggiungere i mondi della classe: riprova tra poco.', 'bad'); }, 10000);
+    db.collection('worlds').onSnapshot(snap => {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      const was = first; first = false; cloud.worlds = {};
+      snap.docs.forEach(d => { const w = cleanWorld(d.data()); if (w && /^level[12]$/.test(d.id)) cloud.worlds[d.id] = w; });
+      worldsChanged(was);
+    }, () => { clearTimeout(timer); first = false; });
+    db.collection('scores').onSnapshot(snap => {
+      cloud.scores = snap.docs.map(d => { const b = d.data() && d.data().best; return {id:d.id, best:b && typeof b === 'object' ? b : {}}; });
+      renderBoard();
+    }, () => {});
+  }
+  ui(); renderBoard();
+}
+$('#publishBtn').onclick = publish;
+$('#previewBtn').onclick = async () => {
+  await settle(); cloud.preview = !cloud.preview;
+  if (cloud.preview) { if (cloud.worlds['level' + S.level]) loadWorld(S.level); else if (S.phase === 'setup') startGame(); }
+  ui(); renderBoard();
+};
+
+/* ---------- phone layout: slim button row, ☰ menu drawer ---------- */
+const mqM = matchMedia('(max-width: 760px), (max-height: 520px) and (max-width: 1000px)'), mqL = matchMedia('(orientation: landscape)');
+const isPhone = () => document.documentElement.classList.contains('m');
+function openMenu(on) {
+  const show = !!on && isPhone();
+  document.documentElement.classList.toggle('sheet', show);
+  $('#scrim').hidden = !show; $('#menuBtn').setAttribute('aria-expanded', show);
+  if (show) $('.panel').scrollTop = 0;
+}
+let phoneInit = false;
+function layout() {
+  const r = document.documentElement;
+  r.classList.toggle('m', mqM.matches); r.classList.toggle('land', mqM.matches && mqL.matches);
+  if (!mqM.matches) openMenu(false);
+  if (mqM.matches && !phoneInit) { phoneInit = true; if (S.cam === 'orbit') S.cam = 'top'; }
+}
+mqM.addEventListener('change', layout); mqL.addEventListener('change', layout); layout();
+$('#menuBtn').onclick = () => openMenu(!document.documentElement.classList.contains('sheet'));
+$('#closeMenu').onclick = () => openMenu(false);
+$('#scrim').onclick = () => openMenu(false);
+$('#camBtn').onclick = () => { const o = ['top', 'orbit', 'fp']; S.cam = o[(o.indexOf(S.cam) + 1) % 3]; ui(); say({top:'Vista dall\'alto', orbit:'Vista panoramica', fp:'Occhi di Karel'}[S.cam]); };
+
+/* ---------- boot ---------- */
+function upgrade(d) {
+  if (d.blips && !d.items) { d.items = {}; for (const id in d.blips) d.items[id] = Array(d.blips[id]).fill('blip'); }
+  if (!Array.isArray(d.bag)) d.bag = Array(+d.bag || 0).fill('blip');
+  if (d.init && d.init.blips) d.init = {items:Object.fromEntries(Object.entries(d.init.blips).map(([k, n]) => [k, Array(n).fill('blip')])), robot:d.init.robot};
+  if (!['blip', 'kira', 'iky', 'remove', 'karel'].includes(d.tool)) d.tool = 'blip';
+  if (!Array.isArray(d.pens)) d.pens = [];
+  if (!d.level) d.level = 1;
+  if (!d.modes) d.modes = {1:'moves', 2:'moves'};
+  if (!d.stamps) d.stamps = {1:null, 2:null};
+  d.t0 = null; d.moves = d.moves || 0; d.errors = d.errors || 0; d.elapsed = d.elapsed || 0;
+  delete d.blips; return d;
+}
+function start(d) {
+  if (d && d.W) { Object.assign(S, upgrade(clone(d)), {won:false}); }
+  else {
+    randomData(); delete S.items[key(1, 0)];
+    S.items[key(2, 0)] = ['kira'];
+    S.program = ['forward', 'forward', 'pick', 'left', 'forward'];
+    S.cur = S.program.length;
+    S.phase = 'setup';
+  }
+  buildBoard(); placeRobot(); renderPens(); renderItems(); renderProgram();
+  if (S.phase === 'play' && S.init) { ui(); say(statusLine()); }
+  else if (S.phase === 'play' || !(d && d.W)) startGame();
+  else { ui(); say(statusLine()); }
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w && h) { renderer.setSize(w, h, false); camera.aspect = w / h; }
+  camera.fov = camTarget(); camPos.copy(tgt); camLook.copy(tgtL); camera.updateProjectionMatrix();
+  requestAnimationFrame(frame);
+  connect();
+  if (document.fonts) document.fonts.ready.then(() => { buildBoard(); renderPens(); }).catch(() => {});
+}
+window.claude?.hot?.snapshot?.(() => clone(S));
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
 </html>
