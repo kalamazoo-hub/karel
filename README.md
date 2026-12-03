@@ -44,3 +44,7 @@ Su schermi piccoli la scacchiera occupa quasi tutto lo schermo (vista dall'alto 
 L'applicazione è un unico file statico, `dist/index.html`, più Three.js r128 in `dist/vendor` (licenza MIT, vedi `dist/vendor/three.LICENSE`).
 
 Per itch.io: `./tools/build-itch.sh` crea `build/karel-3d-itch.zip`, da caricare come progetto di tipo **HTML** ("This file will be played in the browser").
+
+## Licenza
+
+© 2026 Kalamazoo. Karel 3D, compresi i personaggi Karel/Rame, Kira e Iky, è distribuito con licenza [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.it): puoi usarlo, modificarlo e condividerlo per scopi non commerciali (per esempio a scuola), citando l'autore e mantenendo la stessa licenza. Three.js resta sotto licenza MIT.
